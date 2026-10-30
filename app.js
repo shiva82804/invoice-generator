@@ -720,7 +720,7 @@
             const previewTitle = document.getElementById("p-invoice-title");
             if (previewTitle) {
                 if (invType === 'receipt') {
-                    previewTitle.textContent = 'MONEY RECEIPT';
+                    previewTitle.textContent = 'RECEIPT';
                 } else if (invType === 'cash') {
                     previewTitle.textContent = 'CASH RECEIPT';
                 } else if (invType === 'bill') {
@@ -1262,16 +1262,6 @@
                 const bIfsc = document.getElementById("p-bank-ifsc");
                 if (bIfsc) bIfsc.textContent = ifscCode;
             }
-
-            const sigCompany = document.getElementById("p-signatory-company");
-            if (sigCompany) {
-                sigCompany.textContent = `FOR ${sName.toUpperCase()}`;
-            }
-            const sigTitleDisplay = document.getElementById("p-signatory-title-display");
-            if (sigTitleDisplay) {
-                const customTitle = document.getElementById("signature-title").value;
-                sigTitleDisplay.textContent = customTitle ? customTitle : ((invType === 'cash' || invType === 'receipt') ? "Authorised Signatory / Cashier" : "Authorised Signatory");
-            }
         }
 
         // Download PDF using html2pdf.js
@@ -1282,7 +1272,7 @@
             const invoiceNumber = document.getElementById("invoice-number").value || "Draft";
             const invType = document.getElementById("invoice-type").value;
             let prefix = "Invoice";
-            if (invType === 'receipt') prefix = "MoneyReceipt";
+            if (invType === 'receipt') prefix = "Receipt";
             else if (invType === 'cash') prefix = "CashReceipt";
             else if (invType === 'bill') prefix = "BillReceipt";
             else if (invType === 'proforma') prefix = "ProformaInvoice";
@@ -1389,7 +1379,7 @@
 
             // Signatures
             document.getElementById("signature-name").value = "G.Ranjith";
-            document.getElementById("signature-title").value = "Proprietor";
+            document.getElementById("signature-title").value = "";
 
             // Items
             invoiceItems = [

@@ -672,18 +672,6 @@ textarea {
     background: #ffffff;
 }
 
-.signatory-company {
-    font-size: 8.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    margin-bottom: 2px;
-}
-
-.signatory-title-display {
-    font-size: 8.5px;
-    font-weight: 700;
-    margin-top: 2px;
-}
 
 /* Terms Section */
 .terms-container {
@@ -1125,7 +1113,7 @@ textarea {
                                 <option value="tax" selected>Tax Invoice</option>
                                 <option value="proforma">Proforma Invoice</option>
                                 <option value="bill">Bill Receipt (Non-GST)</option>
-                                <option value="receipt">Money / Payment Receipt (Advance & Batches)</option>
+                                <option value="receipt">Receipt (Advance & Batches)</option>
                                 <option value="cash">Cash Receipt</option>
                             </select>
                         </div>
@@ -1289,7 +1277,7 @@ textarea {
                         </div>
                         <div class="form-group">
                             <label for="signature-title">Signature Title</label>
-                            <input type="text" id="signature-title" placeholder="E.g. Proprietor">
+                            <input type="text" id="signature-title" placeholder="E.g. Authorised Signatory">
                         </div>
                         <div class="form-group col-span-2" style="display: flex; flex-direction: row; align-items: center; gap: 8px; margin-top: 10px;">
                             <input type="checkbox" id="show-signature" checked style="width: auto; cursor: pointer;">
@@ -1403,11 +1391,9 @@ textarea {
 
                         <!-- Right side: Signature area -->
                         <div class="signature-box-main">
-                            <div class="signatory-company" id="p-signatory-company"></div>
                             <div class="signature-area">
-                                <img src="ss sign.jpg" alt="Authorised Signatory - SS WATER MANAGEMENT" class="signature-image" id="p-signature-graphic">
+                                <img src="ss sign.jpg" alt="Authorised Signatory" class="signature-image" id="p-signature-graphic">
                             </div>
-                            <div class="signatory-title-display" id="p-signatory-title-display">Authorised Signatory</div>
                         </div>
                     </div>
                 </div>
@@ -2138,7 +2124,7 @@ textarea {
             const previewTitle = document.getElementById("p-invoice-title");
             if (previewTitle) {
                 if (invType === 'receipt') {
-                    previewTitle.textContent = 'MONEY RECEIPT';
+                    previewTitle.textContent = 'RECEIPT';
                 } else if (invType === 'cash') {
                     previewTitle.textContent = 'CASH RECEIPT';
                 } else if (invType === 'bill') {
@@ -2680,16 +2666,6 @@ textarea {
                 const bIfsc = document.getElementById("p-bank-ifsc");
                 if (bIfsc) bIfsc.textContent = ifscCode;
             }
-
-            const sigCompany = document.getElementById("p-signatory-company");
-            if (sigCompany) {
-                sigCompany.textContent = `FOR ${sName.toUpperCase()}`;
-            }
-            const sigTitleDisplay = document.getElementById("p-signatory-title-display");
-            if (sigTitleDisplay) {
-                const customTitle = document.getElementById("signature-title").value;
-                sigTitleDisplay.textContent = customTitle ? customTitle : ((invType === 'cash' || invType === 'receipt') ? "Authorised Signatory / Cashier" : "Authorised Signatory");
-            }
         }
 
         // Download PDF using html2pdf.js
@@ -2700,7 +2676,7 @@ textarea {
             const invoiceNumber = document.getElementById("invoice-number").value || "Draft";
             const invType = document.getElementById("invoice-type").value;
             let prefix = "Invoice";
-            if (invType === 'receipt') prefix = "MoneyReceipt";
+            if (invType === 'receipt') prefix = "Receipt";
             else if (invType === 'cash') prefix = "CashReceipt";
             else if (invType === 'bill') prefix = "BillReceipt";
             else if (invType === 'proforma') prefix = "ProformaInvoice";
@@ -2807,7 +2783,7 @@ textarea {
 
             // Signatures
             document.getElementById("signature-name").value = "G.Ranjith";
-            document.getElementById("signature-title").value = "Proprietor";
+            document.getElementById("signature-title").value = "";
 
             // Items
             invoiceItems = [

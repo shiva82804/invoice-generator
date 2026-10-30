@@ -664,18 +664,6 @@ textarea {
     background: #ffffff;
 }
 
-.signatory-company {
-    font-size: 8.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    margin-bottom: 2px;
-}
-
-.signatory-title-display {
-    font-size: 8.5px;
-    font-weight: 700;
-    margin-top: 2px;
-}
 
 /* Terms Section */
 .terms-container {
