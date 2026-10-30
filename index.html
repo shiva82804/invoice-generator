@@ -664,6 +664,27 @@ textarea {
     border-bottom: 1.5px solid #000000;
 }
 
+.invoice-table tr.amount-words-row td {
+    border-top: 1px solid #000000;
+    border-bottom: 1.5px solid #000000;
+    padding: 5px 8px;
+    font-size: 9px;
+    background: #ffffff;
+}
+
+.signatory-company {
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.signatory-title-display {
+    font-size: 8.5px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
 /* Terms Section */
 .terms-container {
     margin-top: 15px;
@@ -864,6 +885,140 @@ textarea {
         color-adjust: exact !important;
     }
 }
+
+/* Payment & Receipt Batches Styles */
+.payment-batches-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.payment-batch-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    position: relative;
+    transition: var(--transition-smooth);
+}
+
+.payment-batch-card:hover {
+    border-color: rgba(0, 188, 212, 0.35);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.payment-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.payment-batch-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.payment-batch-tag::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+}
+
+.remove-batch-btn {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    padding: 3px 8px;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: var(--transition-smooth);
+}
+
+.remove-batch-btn:hover {
+    background: var(--danger);
+    color: white;
+}
+
+.payment-summary-card {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-top: 14px;
+}
+
+.pay-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    padding: 3px 0;
+    color: var(--text-secondary);
+}
+
+.pay-stat-status {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+}
+
+.badge-status {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.badge-advance {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-partial {
+    background: rgba(59, 130, 246, 0.18);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.badge-paid {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-type-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: #e2e8f0;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+}
         </style>
 </head>
 <body>
@@ -969,7 +1124,9 @@ textarea {
                             <select id="invoice-type" required>
                                 <option value="tax" selected>Tax Invoice</option>
                                 <option value="proforma">Proforma Invoice</option>
-                                <option value="bill">Bill / Receipt</option>
+                                <option value="bill">Bill Receipt (Non-GST)</option>
+                                <option value="receipt">Money / Payment Receipt (Advance & Batches)</option>
+                                <option value="cash">Cash Receipt</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -990,6 +1147,65 @@ textarea {
                                 <option value="inclusive" selected>Tax Inclusive (Calculated backwards from Price)</option>
                                 <option value="exclusive">Tax Exclusive (Added on top of Price)</option>
                             </select>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Payment & Receipt Batches Section -->
+                <section class="form-section" id="payment-batches-section">
+                    <div class="section-header-row">
+                        <h2 class="section-title">
+                            <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><path d="M12 15h.01M16 15h.01M8 15h.01"/></svg>
+                            Receipt & Payment Batches
+                        </h2>
+                        <button type="button" id="add-payment-btn" class="btn btn-accent btn-sm">
+                            + Add Payment Batch
+                        </button>
+                    </div>
+                    <p style="font-size: 11px; color: var(--text-secondary); margin: -6px 0 12px 0;">
+                        Record customer advance payments, milestone batches, or final full payments after installation.
+                    </p>
+
+                    <div class="form-grid" style="margin-bottom: 12px;">
+                        <div class="form-group col-span-2">
+                            <label for="receipt-total-deal-amount">Total Agreed Order / Deal Amount (₹)</label>
+                            <input type="number" id="receipt-total-deal-amount" placeholder="Total deal amount (e.g. 50000)" step="any" min="0">
+                            <small style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px;">Overall agreed deal value (auto-synced from items or custom contract amount).</small>
+                        </div>
+                    </div>
+
+                    <!-- Datalist suggestions for Amount Description -->
+                    <datalist id="batch-desc-suggestions">
+                        <option value="1st Advance - Booking Amount">
+                        <option value="2nd Installment - Material Delivery">
+                        <option value="Advance Payment for RO Installation">
+                        <option value="Part Payment during Installation">
+                        <option value="Final Balance Payment after Installation & Testing">
+                        <option value="Full & Final Settlement">
+                        <option value="Installation & Commissioning Charges">
+                    </datalist>
+
+                    <div id="payment-batches-container" class="payment-batches-list">
+                        <!-- Dynamic Payment Batch Cards will be inserted here -->
+                    </div>
+
+                    <!-- Payment Summary & Balance Tracker Card -->
+                    <div class="payment-summary-card" id="payment-summary-card">
+                        <div class="pay-stat-row">
+                            <span>Total Agreed Order Value:</span>
+                            <strong id="stat-total-deal">₹0/-</strong>
+                        </div>
+                        <div class="pay-stat-row">
+                            <span>Total Amount Received:</span>
+                            <strong id="stat-total-received" style="color: #4ade80;">₹0/-</strong>
+                        </div>
+                        <div class="pay-stat-row">
+                            <span>Balance Due (After Installation):</span>
+                            <strong id="stat-total-balance" style="color: #f87171;">₹0/-</strong>
+                        </div>
+                        <div class="pay-stat-status">
+                            <span>Payment Status:</span>
+                            <span id="stat-status-badge" class="badge-status badge-advance">ADVANCE RECORDED</span>
                         </div>
                     </div>
                 </section>
@@ -1134,14 +1350,14 @@ textarea {
                         </div>
                         <!-- Cell 3: Billing Address -->
                         <div class="grid-cell cell-billing">
-                            <div class="billing-header">BILLING ADDRESS :</div>
+                            <div class="billing-header" id="p-billing-header">BILLING ADDRESS :</div>
                             <div class="billing-details" id="p-customer-address-details">
                                 <!-- Populated dynamically -->
                             </div>
                         </div>
                         <!-- Cell 4: Shipping Address -->
                         <div class="grid-cell cell-pos">
-                            <div class="pos-header">SHIPPING ADDRESS :</div>
+                            <div class="pos-header" id="p-pos-header">SHIPPING ADDRESS :</div>
                             <div class="pos-details" id="p-place-of-supply-display">
                                 <!-- Populated dynamically -->
                             </div>
@@ -1173,9 +1389,9 @@ textarea {
                     <!-- Bank details & Signature Row -->
                     <div class="bank-signature-row">
                         <!-- Left side: Account Details -->
-                        <div class="bank-details-box-main">
-                            <div class="bank-details-header">A/C DETAILS FOR RTGS & NEFT</div>
-                            <div class="bank-details-lines">
+                        <div class="bank-details-box-main" id="p-bank-details-box">
+                            <div class="bank-details-header" id="p-bank-details-header">A/C DETAILS FOR RTGS & NEFT</div>
+                            <div class="bank-details-lines" id="p-bank-details-content">
                                 <p>Name : <strong id="p-bank-acc-name">-</strong></p>
                                 <p>A/c. No. <strong id="p-bank-acc-no">-</strong></p>
                                 <p>Type of Account : <span id="p-bank-acc-type">-</span></p>
@@ -1187,9 +1403,11 @@ textarea {
 
                         <!-- Right side: Signature area -->
                         <div class="signature-box-main">
+                            <div class="signatory-company" id="p-signatory-company"></div>
                             <div class="signature-area">
                                 <img src="ss sign.jpg" alt="Authorised Signatory - SS WATER MANAGEMENT" class="signature-image" id="p-signature-graphic">
                             </div>
+                            <div class="signatory-title-display" id="p-signatory-title-display">Authorised Signatory</div>
                         </div>
                     </div>
                 </div>
@@ -1239,7 +1457,10 @@ textarea {
         ];
 
         // App State
+        // App State
         let invoiceItems = [];
+        let receiptPayments = [];
+        let receiptTotalDeal = 0;
 
         const defaultTaxTerms = "GOODS ONCE SOLD WILL NOT BE TAKEN BACK OR EXCHANGED\nONE YEAR WARRANTY FROM THE DATE OF INSTALLATION.\nCONSUMABLES NOT COVERED UNDER WARRANTY.\nInterest at the rate of 24% will be charged if the payment is not received within 15 days from the date of Delivery Challan.";
 
@@ -1247,9 +1468,15 @@ textarea {
 
         const defaultBillTerms = "1. Goods once sold will not be taken back or exchanged.\n2. Warranty is subject to manufacturer's policy.\n3. Payment must be made upon receipt of this bill.";
 
+        const defaultCashTerms = "1. Received payment in full by Cash.\n2. Goods once sold will not be taken back or exchanged.\n3. Warranty is subject to manufacturer's standard policy.\n4. Consumables not covered under warranty.";
+
+        const defaultReceiptTerms = "1. Payment acknowledged subject to realization of Cheque / Online transfer.\n2. Advance payment is non-refundable once equipment order is processed.\n3. Balance payment is strictly payable upon or immediately after installation & testing.\n4. Standard 1 Year Warranty commences from the date of final installation.";
+
         let taxInvoiceTerms = defaultTaxTerms;
         let proformaInvoiceTerms = defaultProformaTerms;
         let billTerms = defaultBillTerms;
+        let cashReceiptTerms = defaultCashTerms;
+        let receiptTerms = defaultReceiptTerms;
 
         // Initialize Elements
         document.addEventListener("DOMContentLoaded", () => {
@@ -1266,6 +1493,13 @@ textarea {
                 addNewItem();
             } else {
                 renderItemCards();
+            }
+
+            // Add default empty payment batch if none loaded
+            if (receiptPayments.length === 0) {
+                addNewPaymentBatch("1st Advance - Booking Amount", "UPI", "", 0, today);
+            } else {
+                renderPaymentBatchCards();
             }
             
             calculateAndUpdateInvoice();
@@ -1340,12 +1574,16 @@ textarea {
                     termsTextarea.value = taxInvoiceTerms;
                 } else if (selectedType === 'proforma') {
                     termsTextarea.value = proformaInvoiceTerms;
+                } else if (selectedType === 'receipt') {
+                    termsTextarea.value = receiptTerms;
+                } else if (selectedType === 'cash') {
+                    termsTextarea.value = cashReceiptTerms;
                 } else {
                     termsTextarea.value = billTerms;
                 }
 
                 // Toggle Tax Mode visibility
-                if (selectedType === 'bill') {
+                if (selectedType === 'bill' || selectedType === 'cash' || selectedType === 'receipt') {
                     if (taxModeGroup) taxModeGroup.classList.add('hidden');
                 } else {
                     if (taxModeGroup) taxModeGroup.classList.remove('hidden');
@@ -1364,6 +1602,24 @@ textarea {
                 calculateAndUpdateInvoice();
             });
 
+            // Add payment batch button
+            const addPayBtn = document.getElementById("add-payment-btn");
+            if (addPayBtn) {
+                addPayBtn.addEventListener("click", () => {
+                    const nextDesc = receiptPayments.length === 1 ? "Final Balance Payment after Installation & Testing" : `Payment Batch #${receiptPayments.length + 1}`;
+                    addNewPaymentBatch(nextDesc, "Cash", "", 0);
+                });
+            }
+
+            // Total deal amount input
+            const dealAmtInput = document.getElementById("receipt-total-deal-amount");
+            if (dealAmtInput) {
+                dealAmtInput.addEventListener("input", () => {
+                    saveToLocalStorage();
+                    calculateAndUpdateInvoice();
+                });
+            }
+
             // Form inputs real-time sync with preview
             const formInputs = [
                 "supplier-name", "supplier-dealer-desc", "supplier-address", "supplier-gstin", 
@@ -1371,7 +1627,7 @@ textarea {
                 "invoice-number", "invoice-date", "place-of-supply", "tax-calculation-mode",
                 "bank-name", "account-name", "account-number", "account-type", 
                 "ifsc-code", "bank-branch", "bank-phone", "upi-id", "terms-text", 
-                "signature-name", "signature-title", "show-signature"
+                "signature-name", "signature-title", "show-signature", "receipt-total-deal-amount"
             ];
 
             formInputs.forEach(id => {
@@ -1398,6 +1654,12 @@ textarea {
                 } else if (currentType === 'proforma') {
                     proformaInvoiceTerms = defaultProformaTerms;
                     termsTextarea.value = defaultProformaTerms;
+                } else if (currentType === 'receipt') {
+                    receiptTerms = defaultReceiptTerms;
+                    termsTextarea.value = defaultReceiptTerms;
+                } else if (currentType === 'cash') {
+                    cashReceiptTerms = defaultCashTerms;
+                    termsTextarea.value = defaultCashTerms;
                 } else {
                     billTerms = defaultBillTerms;
                     termsTextarea.value = defaultBillTerms;
@@ -1410,6 +1672,127 @@ textarea {
             document.getElementById("reset-btn").addEventListener("click", resetForm);
             document.getElementById("print-invoice-btn").addEventListener("click", () => window.print());
             document.getElementById("download-pdf-btn").addEventListener("click", downloadPDF);
+        }
+
+        // Add a new payment batch entry
+        function addNewPaymentBatch(desc = "", type = "Cash", refNo = "", amount = 0, date = "") {
+            const today = new Date().toISOString().split('T')[0];
+            const newBatch = {
+                id: 'pay_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                date: date || today,
+                description: desc || (receiptPayments.length === 0 ? "1st Advance - Booking Amount" : "Balance Payment after Installation"),
+                type: type || "UPI",
+                refNo: refNo || "",
+                amount: parseFloat(amount) || 0
+            };
+            receiptPayments.push(newBatch);
+            renderPaymentBatchCards();
+            saveToLocalStorage();
+            calculateAndUpdateInvoice();
+        }
+
+        // Remove a payment batch
+        function removePaymentBatch(id) {
+            if (receiptPayments.length <= 1) {
+                alert("At least one payment batch entry is required.");
+                return;
+            }
+            receiptPayments = receiptPayments.filter(p => p.id !== id);
+            renderPaymentBatchCards();
+            saveToLocalStorage();
+            calculateAndUpdateInvoice();
+        }
+
+        // Update single field of payment batch
+        function updatePaymentBatchField(id, field, value) {
+            const batch = receiptPayments.find(p => p.id === id);
+            if (batch) {
+                if (field === 'amount') {
+                    batch[field] = parseFloat(value) || 0;
+                } else {
+                    batch[field] = value;
+                }
+                saveToLocalStorage();
+                calculateAndUpdateInvoice();
+            }
+        }
+
+        // Render input cards for payment batches in editor panel
+        function renderPaymentBatchCards() {
+            const container = document.getElementById("payment-batches-container");
+            if (!container) return;
+            container.innerHTML = "";
+
+            receiptPayments.forEach((batch, index) => {
+                const card = document.createElement("div");
+                card.className = "payment-batch-card";
+                const isFirst = index === 0;
+                const batchLabel = isFirst ? "1st Advance / Booking" : `Payment Batch #${index + 1}`;
+                
+                card.innerHTML = `
+                    <div class="payment-card-header">
+                        <span class="payment-batch-tag">${batchLabel}</span>
+                        ${receiptPayments.length > 1 ? `
+                            <button type="button" class="remove-batch-btn" data-id="${batch.id}" title="Remove Payment Batch">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                Remove
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Date of Receipt *</label>
+                            <input type="date" class="batch-date" data-id="${batch.id}" value="${batch.date || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Transaction Type *</label>
+                            <select class="batch-type" data-id="${batch.id}" required>
+                                <option value="Cash" ${batch.type === 'Cash' ? 'selected' : ''}>Cash</option>
+                                <option value="UPI" ${batch.type === 'UPI' ? 'selected' : ''}>UPI / GPay / PhonePe</option>
+                                <option value="NEFT/RTGS" ${batch.type === 'NEFT/RTGS' ? 'selected' : ''}>NEFT / RTGS</option>
+                                <option value="Cheque" ${batch.type === 'Cheque' ? 'selected' : ''}>Cheque / DD</option>
+                                <option value="Card/NetBanking" ${batch.type === 'Card/NetBanking' ? 'selected' : ''}>Card / Net Banking</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-span-2">
+                            <label>Amount Description / Purpose *</label>
+                            <input type="text" class="batch-desc" data-id="${batch.id}" list="batch-desc-suggestions" value="${batch.description || ''}" placeholder="E.g. 1st Advance - Booking Amount / Final after Installation" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Ref No / UTR / Cheque No</label>
+                            <input type="text" class="batch-ref" data-id="${batch.id}" value="${batch.refNo || ''}" placeholder="E.g. UTR / UPI Ref / Chq #">
+                        </div>
+                        <div class="form-group">
+                            <label>Amount Received (₹) *</label>
+                            <input type="number" step="any" min="0" class="batch-amount" data-id="${batch.id}" value="${batch.amount !== undefined ? batch.amount : ''}" placeholder="0" required>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Bind events for batch inputs
+            container.querySelectorAll(".remove-batch-btn").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    removePaymentBatch(e.currentTarget.dataset.id);
+                });
+            });
+
+            container.querySelectorAll(".batch-date").forEach(el => {
+                el.addEventListener("input", (e) => updatePaymentBatchField(e.target.dataset.id, 'date', e.target.value));
+            });
+            container.querySelectorAll(".batch-type").forEach(el => {
+                el.addEventListener("change", (e) => updatePaymentBatchField(e.target.dataset.id, 'type', e.target.value));
+            });
+            container.querySelectorAll(".batch-desc").forEach(el => {
+                el.addEventListener("input", (e) => updatePaymentBatchField(e.target.dataset.id, 'description', e.target.value));
+            });
+            container.querySelectorAll(".batch-ref").forEach(el => {
+                el.addEventListener("input", (e) => updatePaymentBatchField(e.target.dataset.id, 'refNo', e.target.value));
+            });
+            container.querySelectorAll(".batch-amount").forEach(el => {
+                el.addEventListener("input", (e) => updatePaymentBatchField(e.target.dataset.id, 'amount', e.target.value));
+            });
         }
 
         // Add a new empty product/service item
@@ -1456,6 +1839,8 @@ textarea {
         function renderItemCards() {
             const container = document.getElementById("items-list-container");
             container.innerHTML = "";
+            const currentType = document.getElementById("invoice-type").value;
+            const isNoTax = (currentType === 'bill' || currentType === 'cash');
 
             invoiceItems.forEach((item, index) => {
                 const card = document.createElement("div");
@@ -1472,9 +1857,9 @@ textarea {
                             <label>Description of Goods *</label>
                             <input type="text" class="item-desc" data-id="${item.id}" value="${item.description}" placeholder="E.g. AUTO SOFT AS 2" required>
                         </div>
-                        <div class="form-group ${document.getElementById("invoice-type").value === 'bill' ? 'hidden' : ''}">
+                        <div class="form-group ${isNoTax ? 'hidden' : ''}">
                             <label>HSN Code *</label>
-                            <input type="text" class="item-hsn" data-id="${item.id}" value="${item.hsn}" placeholder="E.g. 8421" ${document.getElementById("invoice-type").value === 'bill' ? '' : 'required'}>
+                            <input type="text" class="item-hsn" data-id="${item.id}" value="${item.hsn}" placeholder="E.g. 8421" ${isNoTax ? '' : 'required'}>
                         </div>
                         <div class="form-group">
                             <label>Unit</label>
@@ -1492,14 +1877,14 @@ textarea {
                             <input type="number" step="any" min="0.001" class="item-qty" data-id="${item.id}" value="${item.qty}" required>
                         </div>
                         <div class="form-group">
-                            <label>Rate/Price (Excl. Tax) *</label>
+                            <label>${isNoTax ? 'Rate / Price *' : 'Rate/Price (Excl. Tax) *'}</label>
                             <input type="number" step="any" min="0" class="item-rate" data-id="${item.id}" value="${item.rate}" required>
                         </div>
                         <div class="form-group">
                             <label>Discount (%)</label>
                             <input type="number" step="any" min="0" max="100" class="item-disc" data-id="${item.id}" value="${item.discount}">
                         </div>
-                        <div class="form-group ${document.getElementById("invoice-type").value === 'bill' ? 'hidden' : ''}">
+                        <div class="form-group ${isNoTax ? 'hidden' : ''}">
                             <label>GST Rate *</label>
                             <select class="item-gst" data-id="${item.id}">
                                 <option value="18" ${item.gstRate === 18 ? 'selected' : ''}>18%</option>
@@ -1680,9 +2065,83 @@ textarea {
                 }
             }
 
+            // Calculate total received from all payment batches
+            let totalReceived = 0;
+            receiptPayments.forEach(p => {
+                totalReceived += (parseFloat(p.amount) || 0);
+            });
+
+            // Calculate product items total
+            let itemsTotal = 0;
+            invoiceItems.forEach(item => {
+                const qty = item.qty || 0;
+                const rate = item.rate || 0;
+                const disc = item.discount || 0;
+                const gstRate = item.gstRate || 0;
+                if (invType === 'bill' || invType === 'cash' || invType === 'receipt') {
+                    itemsTotal += (qty * rate * (1 - disc / 100));
+                } else if (taxMode === 'inclusive') {
+                    itemsTotal += (qty * rate * (1 - disc / 100));
+                } else {
+                    const taxable = (qty * rate * (1 - disc / 100));
+                    itemsTotal += taxable * (1 + gstRate / 100);
+                }
+            });
+
+            // Sync total deal value
+            const dealAmtInput = document.getElementById("receipt-total-deal-amount");
+            let totalDealVal = parseFloat(dealAmtInput ? dealAmtInput.value : 0) || 0;
+            if (totalDealVal === 0 && itemsTotal > 0) {
+                totalDealVal = itemsTotal;
+                if (dealAmtInput && (invType === 'receipt' || invType === 'cash')) {
+                    dealAmtInput.value = Math.round(totalDealVal);
+                }
+            } else if (totalDealVal === 0) {
+                totalDealVal = totalReceived;
+            }
+
+            const balanceDue = Math.max(0, totalDealVal - totalReceived);
+
+            // Determine status text
+            let statusText = "PAYMENT RECEIVED IN FULL";
+            let statusClass = "badge-paid";
+            if (totalReceived === 0) {
+                statusText = "PENDING PAYMENT";
+                statusClass = "badge-advance";
+            } else if (balanceDue > 0) {
+                if (receiptPayments.length <= 1) {
+                    statusText = "1ST ADVANCE RECEIVED";
+                    statusClass = "badge-advance";
+                } else {
+                    statusText = "PARTIALLY PAID / BATCH PAYMENT";
+                    statusClass = "badge-partial";
+                }
+            } else {
+                statusText = "FULL & FINAL PAYMENT RECEIVED";
+                statusClass = "badge-paid";
+            }
+
+            // Update sidebar payment summary
+            const statTotalDeal = document.getElementById("stat-total-deal");
+            const statTotalReceived = document.getElementById("stat-total-received");
+            const statTotalBalance = document.getElementById("stat-total-balance");
+            const statStatusBadge = document.getElementById("stat-status-badge");
+
+            if (statTotalDeal) statTotalDeal.textContent = formatIndianInvoiceCurrency(totalDealVal);
+            if (statTotalReceived) statTotalReceived.textContent = formatIndianInvoiceCurrency(totalReceived);
+            if (statTotalBalance) statTotalBalance.textContent = formatIndianInvoiceCurrency(balanceDue);
+            if (statStatusBadge) {
+                statStatusBadge.className = `badge-status ${statusClass}`;
+                statStatusBadge.textContent = statusText;
+            }
+
             const previewTitle = document.getElementById("p-invoice-title");
             if (previewTitle) {
-                if (invType === 'bill') {
+                if (invType === 'receipt') {
+                    previewTitle.textContent = 'MONEY RECEIPT';
+                } else if (invType === 'cash') {
+                    previewTitle.textContent = 'CASH RECEIPT';
+                } else if (invType === 'bill') {
                     previewTitle.textContent = 'BILL RECEIPT';
                 } else if (invType === 'proforma') {
                     previewTitle.textContent = 'PROFORMA INVOICE';
@@ -1692,7 +2151,9 @@ textarea {
             }
             const previewLabel = document.getElementById("p-invoice-label");
             if (previewLabel) {
-                if (invType === 'bill') {
+                if (invType === 'receipt' || invType === 'cash') {
+                    previewLabel.textContent = 'Receipt No:';
+                } else if (invType === 'bill') {
                     previewLabel.textContent = 'Bill No:';
                 } else if (invType === 'proforma') {
                     previewLabel.textContent = 'Proforma No:';
@@ -1702,16 +2163,27 @@ textarea {
             }
             const dateLabel = document.getElementById("p-date-label");
             if (dateLabel) {
-                if (invType === 'bill') {
+                if (invType === 'receipt' || invType === 'cash') {
+                    dateLabel.textContent = 'Date of Receipt';
+                } else if (invType === 'bill') {
                     dateLabel.textContent = 'Date';
                 } else {
                     dateLabel.textContent = 'Invoice Date';
                 }
             }
+
+            const billingHeader = document.getElementById("p-billing-header");
+            if (billingHeader) {
+                billingHeader.textContent = (invType === 'receipt' || invType === 'cash') ? "RECEIVED WITH THANKS FROM :" : "BILLING ADDRESS :";
+            }
+            const posHeader = document.getElementById("p-pos-header");
+            if (posHeader) {
+                posHeader.textContent = (invType === 'receipt' || invType === 'cash') ? "PAYMENT & ORDER SUMMARY :" : "SHIPPING ADDRESS :";
+            }
             
             let supplierHTML = sAddress.replace(/\n/g, "<br>") + "<br>";
             if (sPhone) supplierHTML += `Ph.No : ${sPhone}<br>`;
-            if (sGstin && invType !== 'bill') supplierHTML += `<strong>GSTIN : ${sGstin}</strong><br>`;
+            if (sGstin && invType !== 'bill' && invType !== 'cash' && invType !== 'receipt') supplierHTML += `<strong>GSTIN : ${sGstin}</strong><br>`;
             if (sDealerDesc) supplierHTML += `<strong>${sDealerDesc}</strong>`;
             document.getElementById("p-supplier-address-details").innerHTML = supplierHTML;
             
@@ -1784,7 +2256,7 @@ textarea {
                 if (parsed.email && parsed.email !== "-") {
                     html += `Email: ${parsed.email}<br>`;
                 }
-                if (parsed.gstin && parsed.gstin !== "URP" && parsed.gstin !== "" && invType !== 'bill') {
+                if (parsed.gstin && parsed.gstin !== "URP" && parsed.gstin !== "" && invType !== 'bill' && invType !== 'cash' && invType !== 'receipt') {
                     html += `<strong>GSTIN : ${parsed.gstin}</strong>`;
                 }
                 return html;
@@ -1793,8 +2265,23 @@ textarea {
             // Populate Billing Address
             document.getElementById("p-customer-address-details").innerHTML = buildCustomerAddressHTML(parsedCust);
 
-            // Populate Shipping Address (same as billing when shipping field is blank)
-            document.getElementById("p-place-of-supply-display").innerHTML = buildCustomerAddressHTML(parsedShipping);
+            // Populate Shipping Address / Payment Details
+            if (invType === 'receipt' || invType === 'cash') {
+                const custPhone = (parsedCust.mobile && parsedCust.mobile !== "-") ? parsedCust.mobile : ((parsedShipping.mobile && parsedShipping.mobile !== "-") ? parsedShipping.mobile : "-");
+                const balDisplay = balanceDue > 0 
+                    ? `<strong style="color: #b91c1c;">${formatIndianInvoiceCurrency(balanceDue)}</strong> <span style="font-size: 8.5px; color: #b91c1c; font-weight: 600;">(Payable after Installation)</span>` 
+                    : `<strong style="color: #15803d;">NIL</strong> <span style="font-size: 8.5px; color: #15803d; font-weight: 600;">(Full Settlement)</span>`;
+
+                document.getElementById("p-place-of-supply-display").innerHTML = `
+                    <strong>Total Order Value :</strong> ${formatIndianInvoiceCurrency(totalDealVal)}<br>
+                    <strong>Total Received :</strong> <span style="color: #15803d; font-weight: bold;">${formatIndianInvoiceCurrency(totalReceived)}</span><br>
+                    <strong>Balance Payable :</strong> ${balDisplay}<br>
+                    <strong>Payment Status :</strong> <span style="font-weight: 800; color: #0072bc;">${statusText}</span><br>
+                    <strong>Customer Contact :</strong> ${custPhone}
+                `;
+            } else {
+                document.getElementById("p-place-of-supply-display").innerHTML = buildCustomerAddressHTML(parsedShipping);
+            }
 
             // Determine GST Type (CGST + SGST vs IGST)
             let isIntraState = true;
@@ -1804,204 +2291,326 @@ textarea {
             
             // 3. Render Table Headers dynamically
             const tableHead = document.getElementById("p-table-head");
-            if (invType === 'bill') {
-                tableHead.innerHTML = `
-                    <th style="width: 5%; text-align: center;">SL. NO.</th>
-                    <th style="width: 55%; text-align: left;">PRODUCT</th>
-                    <th style="width: 13%; text-align: right;">PRICE</th>
-                    <th style="width: 12%; text-align: center;">QTY / NOS.</th>
-                    <th style="width: 15%; text-align: right;">AMOUNT (RS)</th>
-                `;
-            } else if (isIntraState) {
-                tableHead.innerHTML = `
-                    <th style="width: 5%; text-align: center;">SL. NO.</th>
-                    <th style="width: 35%; text-align: left;">PRODUCT</th>
-                    <th style="width: 10%; text-align: center;">HSN CODE</th>
-                    <th style="width: 10%; text-align: right;">PRICE</th>
-                    <th style="width: 10%; text-align: center;">QTY / NOS.</th>
-                    <th style="width: 8%; text-align: right;">CGST</th>
-                    <th style="width: 8%; text-align: right;">SGST</th>
-                    <th style="width: 8%; text-align: right;">GST</th>
-                    <th style="width: 12%; text-align: right;">AMOUNT (RS)</th>
-                `;
-            } else {
-                tableHead.innerHTML = `
-                    <th style="width: 5%; text-align: center;">SL. NO.</th>
-                    <th style="width: 40%; text-align: left;">PRODUCT</th>
-                    <th style="width: 10%; text-align: center;">HSN CODE</th>
-                    <th style="width: 10%; text-align: right;">PRICE</th>
-                    <th style="width: 10%; text-align: center;">QTY / NOS.</th>
-                    <th style="width: 10%; text-align: right;">IGST</th>
-                    <th style="width: 10%; text-align: right;">GST</th>
-                    <th style="width: 12%; text-align: right;">AMOUNT (RS)</th>
-                `;
-            }
-
-            // 4. Math Calculations & Row Renderings
-            let totalTaxable = 0;
-            let totalCgst = 0;
-            let totalSgst = 0;
-            let totalIgst = 0;
-            let totalInvoice = 0;
-
             const tableBody = document.getElementById("p-items-tbody");
             tableBody.innerHTML = "";
 
-            invoiceItems.forEach((item, index) => {
-                const qty = item.qty || 0;
-                const rate = item.rate || 0;
-                const discountPct = item.discount || 0;
-                const gstRate = item.gstRate || 0;
-                const hsn = item.hsn || "";
+            if (invType === 'receipt' || invType === 'cash') {
+                // MONEY / PAYMENT RECEIPT TABLE: Shows batches with Amount Description, Transaction Type, Ref No, Date of Receipt
+                tableHead.innerHTML = `
+                    <th style="width: 5%; text-align: center;">SL.</th>
+                    <th style="width: 15%; text-align: center;">DATE OF RECEIPT</th>
+                    <th style="width: 38%; text-align: left;">AMOUNT DESCRIPTION / PURPOSE</th>
+                    <th style="width: 14%; text-align: center;">TRANSACTION TYPE</th>
+                    <th style="width: 14%; text-align: center;">REF NO / UTR</th>
+                    <th style="width: 14%; text-align: right;">AMOUNT (RS)</th>
+                `;
 
-                let taxableValue = 0;
-                let cgstAmount = 0;
-                let sgstAmount = 0;
-                let igstAmount = 0;
-                let taxAmount = 0;
-                let totalRowValue = 0;
-                let displayRate = 0;
+                receiptPayments.forEach((p, idx) => {
+                    const pDate = formatDate(p.date);
+                    const pDesc = p.description || (idx === 0 ? "1st Advance - Booking Amount" : "Payment Batch");
+                    const pType = p.type || "Cash";
+                    const pRef = p.refNo || "-";
+                    const pAmt = parseFloat(p.amount) || 0;
 
-                if (invType === 'bill') {
-                    // GST is not calculated for bill receipt
-                    totalRowValue = qty * rate * (1 - discountPct / 100);
-                    taxableValue = totalRowValue;
-                    displayRate = rate;
-                    taxAmount = 0;
-                } else if (taxMode === "inclusive") {
-                    // GST is inclusive, calculate backwards from price
-                    totalRowValue = qty * rate * (1 - discountPct / 100);
-                    taxableValue = totalRowValue / (1 + gstRate / 100);
-                    taxAmount = totalRowValue - taxableValue;
-                    displayRate = rate / (1 + gstRate / 100);
-                } else {
-                    // GST is exclusive, add on top of rate
-                    const rawTotal = qty * rate;
-                    const discountAmount = rawTotal * (discountPct / 100);
-                    taxableValue = rawTotal - discountAmount;
-                    taxAmount = taxableValue * (gstRate / 100);
-                    totalRowValue = taxableValue + taxAmount;
-                    displayRate = rate;
-                }
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td style="text-align: center;">${idx + 1}</td>
+                        <td style="text-align: center; font-weight: 600;">${pDate}</td>
+                        <td style="text-align: left;"><strong>${pDesc}</strong></td>
+                        <td style="text-align: center;"><span class="badge-type-pill">${pType}</span></td>
+                        <td style="text-align: center; font-family: monospace; font-size: 8.5px;">${pRef}</td>
+                        <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(pAmt)}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
 
-                if (invType !== 'bill') {
-                    if (isIntraState) {
-                        cgstAmount = taxAmount / 2;
-                        sgstAmount = taxAmount / 2;
-                        totalCgst += cgstAmount;
-                        totalSgst += sgstAmount;
-                    } else {
-                        igstAmount = taxAmount;
-                        totalIgst += igstAmount;
+                // Add filler rows to maintain vertical grid lines to a minimum of 7 rows
+                const minRows = 7;
+                const currentBatchCount = receiptPayments.length;
+                if (currentBatchCount < minRows) {
+                    const fillerCount = minRows - currentBatchCount;
+                    for (let i = 0; i < fillerCount; i++) {
+                        const fillerRow = document.createElement("tr");
+                        fillerRow.className = "filler-row";
+                        fillerRow.innerHTML = `
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        `;
+                        tableBody.appendChild(fillerRow);
                     }
                 }
 
-                totalTaxable += taxableValue;
-                totalInvoice += totalRowValue;
+                // Append single TOTAL Row
+                const rowTotal = document.createElement("tr");
+                rowTotal.className = "total-row";
+                rowTotal.innerHTML = `
+                    <td colspan="5" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL AMOUNT RECEIVED</td>
+                    <td style="text-align: right; font-weight: 800; font-size: 11px;">${formatIndianInvoiceCurrency(totalReceived)}</td>
+                `;
+                tableBody.appendChild(rowTotal);
 
-                // Render main item row
-                const row = document.createElement("tr");
-                const qtyText = (item.unit && item.unit.toLowerCase() === 'nos') ? `${qty}no's` : `${qty} ${item.unit || ''}`;
-                
+                // If balance is due, append Deal breakdown row
+                if (totalDealVal > totalReceived) {
+                    const rowBal = document.createElement("tr");
+                    rowBal.innerHTML = `
+                        <td colspan="3" style="text-align: left; font-size: 9px; padding: 4px 8px; background: #f8fafc; border-top: 1px solid #000;">
+                            <strong>Total Agreed Deal Amount:</strong> ${formatIndianInvoiceCurrency(totalDealVal)}
+                        </td>
+                        <td colspan="3" style="text-align: right; font-size: 9px; padding: 4px 8px; background: #f8fafc; border-top: 1px solid #000; color: #b91c1c;">
+                            <strong>Balance Payable (After Installation):</strong> <strong style="font-size: 10px;">${formatIndianInvoiceCurrency(balanceDue)}</strong>
+                        </td>
+                    `;
+                    tableBody.appendChild(rowBal);
+                }
+
+                // Append Amount in Words row
+                const rowWords = document.createElement("tr");
+                rowWords.className = "amount-words-row";
+                rowWords.innerHTML = `
+                    <td colspan="6" style="text-align: left; font-weight: 600; padding: 5px 8px; font-size: 9px; background: #ffffff;">
+                        <strong>Amount Received in Words:</strong> <span style="font-weight: 700; text-transform: capitalize;">${convertNumberToWords(totalReceived)}</span>
+                    </td>
+                `;
+                tableBody.appendChild(rowWords);
+
+            } else {
+                // INVOICE MODES (Tax, Proforma, Bill)
                 if (invType === 'bill') {
-                    row.innerHTML = `
-                        <td style="text-align: center;">${index + 1}</td>
-                        <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
-                        <td style="text-align: center;">${qtyText}</td>
-                        <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
+                    tableHead.innerHTML = `
+                        <th style="width: 5%; text-align: center;">SL. NO.</th>
+                        <th style="width: 55%; text-align: left;">PRODUCT</th>
+                        <th style="width: 13%; text-align: right;">PRICE</th>
+                        <th style="width: 12%; text-align: center;">QTY / NOS.</th>
+                        <th style="width: 15%; text-align: right;">AMOUNT (RS)</th>
                     `;
                 } else if (isIntraState) {
-                    row.innerHTML = `
-                        <td style="text-align: center;">${index + 1}</td>
-                        <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
-                        <td style="text-align: center;">${hsn}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
-                        <td style="text-align: center;">${qtyText}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(cgstAmount)}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(sgstAmount)}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(taxAmount)}</td>
-                        <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
+                    tableHead.innerHTML = `
+                        <th style="width: 5%; text-align: center;">SL. NO.</th>
+                        <th style="width: 35%; text-align: left;">PRODUCT</th>
+                        <th style="width: 10%; text-align: center;">HSN CODE</th>
+                        <th style="width: 10%; text-align: right;">PRICE</th>
+                        <th style="width: 10%; text-align: center;">QTY / NOS.</th>
+                        <th style="width: 8%; text-align: right;">CGST</th>
+                        <th style="width: 8%; text-align: right;">SGST</th>
+                        <th style="width: 8%; text-align: right;">GST</th>
+                        <th style="width: 12%; text-align: right;">AMOUNT (RS)</th>
                     `;
                 } else {
-                    row.innerHTML = `
-                        <td style="text-align: center;">${index + 1}</td>
-                        <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
-                        <td style="text-align: center;">${hsn}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
-                        <td style="text-align: center;">${qtyText}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(igstAmount)}</td>
-                        <td style="text-align: right;">${formatIndianInvoiceCurrency(taxAmount)}</td>
-                        <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
+                    tableHead.innerHTML = `
+                        <th style="width: 5%; text-align: center;">SL. NO.</th>
+                        <th style="width: 40%; text-align: left;">PRODUCT</th>
+                        <th style="width: 10%; text-align: center;">HSN CODE</th>
+                        <th style="width: 10%; text-align: right;">PRICE</th>
+                        <th style="width: 10%; text-align: center;">QTY / NOS.</th>
+                        <th style="width: 10%; text-align: right;">IGST</th>
+                        <th style="width: 10%; text-align: right;">GST</th>
+                        <th style="width: 12%; text-align: right;">AMOUNT (RS)</th>
                     `;
                 }
-                tableBody.appendChild(row);
-            });
 
-            // 5. Add filler rows to maintain vertical grid lines to a minimum of 8 rows
-            const minRows = 8;
-            const currentItemCount = invoiceItems.length;
-            if (currentItemCount < minRows) {
-                const fillerCount = minRows - currentItemCount;
-                for (let i = 0; i < fillerCount; i++) {
-                    const fillerRow = document.createElement("tr");
-                    fillerRow.className = "filler-row";
+                // 4. Math Calculations & Row Renderings for Invoices
+                let totalTaxable = 0;
+                let totalCgst = 0;
+                let totalSgst = 0;
+                let totalIgst = 0;
+                let totalInvoice = 0;
+
+                invoiceItems.forEach((item, index) => {
+                    const qty = item.qty || 0;
+                    const rate = item.rate || 0;
+                    const discountPct = item.discount || 0;
+                    const gstRate = item.gstRate || 0;
+                    const hsn = item.hsn || "";
+
+                    let taxableValue = 0;
+                    let cgstAmount = 0;
+                    let sgstAmount = 0;
+                    let igstAmount = 0;
+                    let taxAmount = 0;
+                    let totalRowValue = 0;
+                    let displayRate = 0;
+
                     if (invType === 'bill') {
-                        fillerRow.innerHTML = `
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
+                        totalRowValue = qty * rate * (1 - discountPct / 100);
+                        taxableValue = totalRowValue;
+                        displayRate = rate;
+                        taxAmount = 0;
+                    } else if (taxMode === "inclusive") {
+                        totalRowValue = qty * rate * (1 - discountPct / 100);
+                        taxableValue = totalRowValue / (1 + gstRate / 100);
+                        taxAmount = totalRowValue - taxableValue;
+                        displayRate = rate / (1 + gstRate / 100);
+                    } else {
+                        const rawTotal = qty * rate;
+                        const discountAmount = rawTotal * (discountPct / 100);
+                        taxableValue = rawTotal - discountAmount;
+                        taxAmount = taxableValue * (gstRate / 100);
+                        totalRowValue = taxableValue + taxAmount;
+                        displayRate = rate;
+                    }
+
+                    if (invType !== 'bill') {
+                        if (isIntraState) {
+                            cgstAmount = taxAmount / 2;
+                            sgstAmount = taxAmount / 2;
+                            totalCgst += cgstAmount;
+                            totalSgst += sgstAmount;
+                        } else {
+                            igstAmount = taxAmount;
+                            totalIgst += igstAmount;
+                        }
+                    }
+
+                    totalTaxable += taxableValue;
+                    totalInvoice += totalRowValue;
+
+                    // Render main item row
+                    const row = document.createElement("tr");
+                    const qtyText = (item.unit && item.unit.toLowerCase() === 'nos') ? `${qty}no's` : `${qty} ${item.unit || ''}`;
+                    
+                    if (invType === 'bill') {
+                        row.innerHTML = `
+                            <td style="text-align: center;">${index + 1}</td>
+                            <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
+                            <td style="text-align: center;">${qtyText}</td>
+                            <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
                         `;
                     } else if (isIntraState) {
-                        fillerRow.innerHTML = `
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
+                        row.innerHTML = `
+                            <td style="text-align: center;">${index + 1}</td>
+                            <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
+                            <td style="text-align: center;">${hsn}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
+                            <td style="text-align: center;">${qtyText}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(cgstAmount)}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(sgstAmount)}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(taxAmount)}</td>
+                            <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
                         `;
                     } else {
-                        fillerRow.innerHTML = `
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
+                        row.innerHTML = `
+                            <td style="text-align: center;">${index + 1}</td>
+                            <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
+                            <td style="text-align: center;">${hsn}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
+                            <td style="text-align: center;">${qtyText}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(igstAmount)}</td>
+                            <td style="text-align: right;">${formatIndianInvoiceCurrency(taxAmount)}</td>
+                            <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
                         `;
                     }
-                    tableBody.appendChild(fillerRow);
-                }
-            }
+                    tableBody.appendChild(row);
+                });
 
-            // 6. Append single TOTAL Row
-            const rowTotal = document.createElement("tr");
-            rowTotal.className = "total-row";
-            if (invType === 'bill') {
-                rowTotal.innerHTML = `
-                    <td colspan="4" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
-                    <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
+                // 5. Add filler rows to maintain vertical grid lines to a minimum of 8 rows
+                const minRows = 8;
+                const currentItemCount = invoiceItems.length;
+                if (currentItemCount < minRows) {
+                    const fillerCount = minRows - currentItemCount;
+                    for (let i = 0; i < fillerCount; i++) {
+                        const fillerRow = document.createElement("tr");
+                        fillerRow.className = "filler-row";
+                        if (invType === 'bill') {
+                            fillerRow.innerHTML = `
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                            `;
+                        } else if (isIntraState) {
+                            fillerRow.innerHTML = `
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                            `;
+                        } else {
+                            fillerRow.innerHTML = `
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                            `;
+                        }
+                        tableBody.appendChild(fillerRow);
+                    }
+                }
+
+                // 6. Append single TOTAL Row
+                const rowTotal = document.createElement("tr");
+                rowTotal.className = "total-row";
+                if (invType === 'bill') {
+                    rowTotal.innerHTML = `
+                        <td colspan="4" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
+                        <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
+                    `;
+                } else if (isIntraState) {
+                    rowTotal.innerHTML = `
+                        <td colspan="8" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
+                        <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
+                    `;
+                } else {
+                    rowTotal.innerHTML = `
+                        <td colspan="7" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
+                        <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
+                    `;
+                }
+                tableBody.appendChild(rowTotal);
+
+                // If advance/batch payment was recorded, show deduction & balance payable
+                if (totalReceived > 0) {
+                    const invBalance = Math.max(0, totalInvoice - totalReceived);
+                    const colSpan = (invType === 'bill') ? 4 : (isIntraState ? 8 : 7);
+                    
+                    const rowAdvance = document.createElement("tr");
+                    rowAdvance.innerHTML = `
+                        <td colspan="${colSpan}" style="text-align: left; font-size: 9px; padding: 3px 8px; background: #f8fafc; border-top: 1px dashed #000;">
+                            <span>Less: Advance / Received (${receiptPayments.map(p => p.description || p.type).join(', ')})</span>
+                        </td>
+                        <td style="text-align: right; font-size: 9px; padding: 3px 8px; background: #f8fafc; border-top: 1px dashed #000; color: #15803d; font-weight: bold;">
+                            - ${formatIndianInvoiceCurrency(totalReceived)}
+                        </td>
+                    `;
+                    tableBody.appendChild(rowAdvance);
+
+                    const rowNetBal = document.createElement("tr");
+                    rowNetBal.innerHTML = `
+                        <td colspan="${colSpan}" style="text-align: left; font-size: 9.5px; padding: 4px 8px; font-weight: bold; background: #f1f5f9; border-top: 1px solid #000;">
+                            BALANCE PAYABLE AFTER INSTALLATION
+                        </td>
+                        <td style="text-align: right; font-size: 10px; padding: 4px 8px; font-weight: 800; background: #f1f5f9; border-top: 1px solid #000; color: #b91c1c;">
+                            ${formatIndianInvoiceCurrency(invBalance)}
+                        </td>
+                    `;
+                    tableBody.appendChild(rowNetBal);
+                }
+
+                // Append Amount in Words row
+                const rowWords = document.createElement("tr");
+                rowWords.className = "amount-words-row";
+                const colSpan = (invType === 'bill') ? 5 : (isIntraState ? 9 : 8);
+                rowWords.innerHTML = `
+                    <td colspan="${colSpan}" style="text-align: left; font-weight: 600; padding: 5px 8px; font-size: 9px; background: #ffffff;">
+                        <strong>Amount in Words:</strong> <span style="font-weight: 700; text-transform: capitalize;">${convertNumberToWords(totalInvoice)}</span>
+                    </td>
                 `;
-            } else if (isIntraState) {
-                rowTotal.innerHTML = `
-                    <td colspan="8" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
-                    <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
-                `;
-            } else {
-                rowTotal.innerHTML = `
-                    <td colspan="7" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
-                    <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
-                `;
+                tableBody.appendChild(rowWords);
             }
-            tableBody.appendChild(rowTotal);
 
             // 7. Populate Terms list
             const termsContainer = document.getElementById("p-terms-list");
@@ -2010,19 +2619,77 @@ textarea {
             const termsLines = termsVal.split("\n").map(line => line.trim()).filter(Boolean);
             termsLines.forEach(line => {
                 const li = document.createElement("li");
-                // Clean leading numbers (e.g. "1.", "2. ") to prevent duplication in ordered list
                 const cleanedLine = line.replace(/^\s*\d+[\s\.\)\-]+\s*/, '');
                 li.textContent = cleanedLine;
                 termsContainer.appendChild(li);
             });
 
-            // 8. Bank Details Display
-            document.getElementById("p-bank-acc-name").textContent = accountName;
-            document.getElementById("p-bank-acc-no").textContent = accountNo;
-            document.getElementById("p-bank-acc-type").textContent = accountType;
-            document.getElementById("p-bank-name").textContent = bankName;
-            document.getElementById("p-bank-branch").textContent = bankBranch;
-            document.getElementById("p-bank-ifsc").textContent = ifscCode;
+            // 8. Bank Details / Payment Acknowledgement Display
+            const bankHeader = document.getElementById("p-bank-details-header");
+            const bankContent = document.getElementById("p-bank-details-content");
+            if (bankHeader && bankContent) {
+                if (invType === 'receipt' || invType === 'cash') {
+                    bankHeader.textContent = "PAYMENT ACKNOWLEDGEMENT & BANK DETAILS";
+                    const latestBatch = receiptPayments[receiptPayments.length - 1] || {};
+                    const latestTxStr = latestBatch.type ? `${latestBatch.type}${latestBatch.refNo ? ' (Ref: ' + latestBatch.refNo + ')' : ''}` : 'Cash';
+                    
+                    let balNote = '';
+                    if (balanceDue > 0) {
+                        balNote = `
+                            <p style="margin-top: 3px; padding-top: 3px; border-top: 1px dashed #777; color: #b91c1c;">
+                                <strong>Balance Due: ${formatIndianInvoiceCurrency(balanceDue)}</strong> (Payable upon / after installation)
+                            </p>
+                            <p>For balance payment, send via UPI: <strong>${upiId}</strong> or RTGS/NEFT to <strong>${bankName}</strong> A/c: <strong>${accountNo}</strong> (IFSC: <strong>${ifscCode}</strong>)</p>
+                        `;
+                    } else {
+                        balNote = `
+                            <p style="margin-top: 3px; padding-top: 3px; border-top: 1px dashed #777; color: #15803d;">
+                                <strong>Payment Status: RECEIVED IN FULL WITH THANKS</strong>
+                            </p>
+                        `;
+                    }
+
+                    bankContent.innerHTML = `
+                        <p>Total Order Value : <strong>${formatIndianInvoiceCurrency(totalDealVal)}</strong></p>
+                        <p>Total Received : <strong style="color: #15803d;">${formatIndianInvoiceCurrency(totalReceived)}</strong> (In words: ${convertNumberToWords(totalReceived)})</p>
+                        <p>Latest Transaction : <span>${latestTxStr} on ${formatDate(latestBatch.date)}</span></p>
+                        ${balNote}
+                    `;
+                } else {
+                    bankHeader.textContent = "A/C DETAILS FOR RTGS & NEFT";
+                    bankContent.innerHTML = `
+                        <p>Name : <strong id="p-bank-acc-name">${accountName}</strong></p>
+                        <p>A/c. No. <strong id="p-bank-acc-no">${accountNo}</strong></p>
+                        <p>Type of Account : <span id="p-bank-acc-type">${accountType}</span></p>
+                        <p>Bank: <span id="p-bank-name">${bankName}</span></p>
+                        <p>Branch : <span id="p-bank-branch">${bankBranch}</span></p>
+                        <p>IFSC Code : <strong id="p-bank-ifsc">${ifscCode}</strong></p>
+                    `;
+                }
+            } else {
+                const bAccName = document.getElementById("p-bank-acc-name");
+                if (bAccName) bAccName.textContent = accountName;
+                const bAccNo = document.getElementById("p-bank-acc-no");
+                if (bAccNo) bAccNo.textContent = accountNo;
+                const bAccType = document.getElementById("p-bank-acc-type");
+                if (bAccType) bAccType.textContent = accountType;
+                const bBankName = document.getElementById("p-bank-name");
+                if (bBankName) bBankName.textContent = bankName;
+                const bBranch = document.getElementById("p-bank-branch");
+                if (bBranch) bBranch.textContent = bankBranch;
+                const bIfsc = document.getElementById("p-bank-ifsc");
+                if (bIfsc) bIfsc.textContent = ifscCode;
+            }
+
+            const sigCompany = document.getElementById("p-signatory-company");
+            if (sigCompany) {
+                sigCompany.textContent = `FOR ${sName.toUpperCase()}`;
+            }
+            const sigTitleDisplay = document.getElementById("p-signatory-title-display");
+            if (sigTitleDisplay) {
+                const customTitle = document.getElementById("signature-title").value;
+                sigTitleDisplay.textContent = customTitle ? customTitle : ((invType === 'cash' || invType === 'receipt') ? "Authorised Signatory / Cashier" : "Authorised Signatory");
+            }
         }
 
         // Download PDF using html2pdf.js
@@ -2031,10 +2698,17 @@ textarea {
             
             const element = document.getElementById('invoice-sheet');
             const invoiceNumber = document.getElementById("invoice-number").value || "Draft";
+            const invType = document.getElementById("invoice-type").value;
+            let prefix = "Invoice";
+            if (invType === 'receipt') prefix = "MoneyReceipt";
+            else if (invType === 'cash') prefix = "CashReceipt";
+            else if (invType === 'bill') prefix = "BillReceipt";
+            else if (invType === 'proforma') prefix = "ProformaInvoice";
+            else prefix = "TaxInvoice";
             
             const opt = {
                 margin:       0, // Zero margin to match exact A4 layout dimensions
-                filename:     `Invoice_${invoiceNumber.replace(/\//g, '-')}.pdf`,
+                filename:     `${prefix}_${invoiceNumber.replace(/\//g, '-')}.pdf`,
                 image:        { type: 'jpeg', quality: 0.98 },
                 html2canvas:  { 
                     scale: 2, 
@@ -2128,6 +2802,7 @@ textarea {
             // Terms
             taxInvoiceTerms = "GOODS ONCE SOLD WILL NOT BE TAKEN BACK OR EXCHANGED\nONE YEAR WARRANTY FROM THE DATE OF INSTALLATION.\nCONSUMABLES NOT COVERED UNDER WARRANTY.\nInterest at the rate of 24% will be charged if the payment is not received within 15 days from the date of Delivery Challan.";
             proformaInvoiceTerms = defaultProformaTerms;
+            receiptTerms = defaultReceiptTerms;
             document.getElementById("terms-text").value = taxInvoiceTerms;
 
             // Signatures
@@ -2148,7 +2823,33 @@ textarea {
                 }
             ];
 
+            // Sample Payment Batches (Advance + Balance post-installation)
+            receiptPayments = [
+                {
+                    id: 'pay_sample_1',
+                    date: '2026-04-04',
+                    description: "1st Advance - Booking Amount (Ion Exchange System)",
+                    type: "UPI",
+                    refNo: "UPI/26040401827",
+                    amount: 20000
+                },
+                {
+                    id: 'pay_sample_2',
+                    date: '2026-04-10',
+                    description: "Final Balance Payment after Installation & Testing",
+                    type: "Cash",
+                    refNo: "VCH-0941",
+                    amount: 26610
+                }
+            ];
+
+            const dealAmtInput = document.getElementById("receipt-total-deal-amount");
+            if (dealAmtInput) {
+                dealAmtInput.value = "46610";
+            }
+
             renderItemCards();
+            renderPaymentBatchCards();
             saveToLocalStorage();
             calculateAndUpdateInvoice();
         }
@@ -2165,6 +2866,10 @@ textarea {
                 // Reset states
                 taxInvoiceTerms = defaultTaxTerms;
                 proformaInvoiceTerms = defaultProformaTerms;
+                receiptTerms = defaultReceiptTerms;
+                cashReceiptTerms = defaultCashTerms;
+                billTerms = defaultBillTerms;
+
                 populateStateDropdowns();
                 document.getElementById("invoice-type").value = "tax";
                 document.getElementById("terms-text").value = defaultTaxTerms;
@@ -2174,6 +2879,21 @@ textarea {
                 // Set date
                 const today = new Date().toISOString().split('T')[0];
                 document.getElementById("invoice-date").value = today;
+
+                // Reset Payment Batches
+                receiptPayments = [
+                    {
+                        id: 'pay_' + Date.now(),
+                        date: today,
+                        description: "1st Advance - Booking Amount",
+                        type: "UPI",
+                        refNo: "",
+                        amount: 0
+                    }
+                ];
+                const dealAmtInput = document.getElementById("receipt-total-deal-amount");
+                if (dealAmtInput) dealAmtInput.value = "";
+                renderPaymentBatchCards();
 
                 // Clear items and insert one empty item
                 invoiceItems = [];
@@ -2206,6 +2926,10 @@ textarea {
                     taxInvoiceTerms = activeTerms;
                 } else if (activeType === 'proforma') {
                     proformaInvoiceTerms = activeTerms;
+                } else if (activeType === 'receipt') {
+                    receiptTerms = activeTerms;
+                } else if (activeType === 'cash') {
+                    cashReceiptTerms = activeTerms;
                 } else {
                     billTerms = activeTerms;
                 }
@@ -2234,7 +2958,11 @@ textarea {
                     terms: activeTerms,
                     taxTerms: taxInvoiceTerms,
                     proformaTerms: proformaInvoiceTerms,
+                    receiptTerms: receiptTerms,
                     billTerms: billTerms,
+                    cashTerms: cashReceiptTerms,
+                    receiptPayments: receiptPayments,
+                    receiptTotalDeal: document.getElementById("receipt-total-deal-amount") ? document.getElementById("receipt-total-deal-amount").value : 0,
                     sigName: document.getElementById("signature-name").value,
                     sigTitle: document.getElementById("signature-title").value,
                     showSignature: document.getElementById("show-signature") ? document.getElementById("show-signature").checked : true
@@ -2293,10 +3021,32 @@ textarea {
                     proformaInvoiceTerms = profile.terms;
                 }
                 
+                if (profile.receiptTerms) {
+                    receiptTerms = profile.receiptTerms;
+                } else if (profile.terms && profile.invoiceType === 'receipt') {
+                    receiptTerms = profile.terms;
+                }
+
                 if (profile.billTerms) {
                     billTerms = profile.billTerms;
                 } else if (profile.terms && profile.invoiceType === 'bill') {
                     billTerms = profile.terms;
+                }
+
+                if (profile.cashTerms) {
+                    cashReceiptTerms = profile.cashTerms;
+                } else if (profile.terms && profile.invoiceType === 'cash') {
+                    cashReceiptTerms = profile.terms;
+                }
+
+                // Restore payment batches if available
+                if (profile.receiptPayments && Array.isArray(profile.receiptPayments) && profile.receiptPayments.length > 0) {
+                    receiptPayments = profile.receiptPayments;
+                    renderPaymentBatchCards();
+                }
+
+                if (profile.receiptTotalDeal && document.getElementById("receipt-total-deal-amount")) {
+                    document.getElementById("receipt-total-deal-amount").value = profile.receiptTotalDeal;
                 }
 
                 // Auto-repair race condition overwrite state on page load
@@ -2309,13 +3059,17 @@ textarea {
                     document.getElementById("terms-text").value = taxInvoiceTerms;
                 } else if (currentType === 'proforma') {
                     document.getElementById("terms-text").value = proformaInvoiceTerms;
+                } else if (currentType === 'receipt') {
+                    document.getElementById("terms-text").value = receiptTerms;
+                } else if (currentType === 'cash') {
+                    document.getElementById("terms-text").value = cashReceiptTerms;
                 } else {
                     document.getElementById("terms-text").value = billTerms;
                 }
 
                 // Toggle Tax Mode visibility on load
                 const taxModeGroup = document.getElementById("tax-mode-group");
-                if (currentType === 'bill') {
+                if (currentType === 'bill' || currentType === 'cash' || currentType === 'receipt') {
                     if (taxModeGroup) taxModeGroup.classList.add('hidden');
                 } else {
                     if (taxModeGroup) taxModeGroup.classList.remove('hidden');

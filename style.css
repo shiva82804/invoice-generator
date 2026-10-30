@@ -656,6 +656,27 @@ textarea {
     border-bottom: 1.5px solid #000000;
 }
 
+.invoice-table tr.amount-words-row td {
+    border-top: 1px solid #000000;
+    border-bottom: 1.5px solid #000000;
+    padding: 5px 8px;
+    font-size: 9px;
+    background: #ffffff;
+}
+
+.signatory-company {
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.signatory-title-display {
+    font-size: 8.5px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
 /* Terms Section */
 .terms-container {
     margin-top: 15px;
@@ -767,6 +788,113 @@ textarea {
     .invoice-sheet {
         min-width: 210mm;
     }
+}
+
+/* Payment Batches in Editor & Preview */
+.payment-batches-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.payment-batch-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.payment-batch-card:hover {
+    border-color: #cbd5e1;
+}
+
+.payment-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.payment-batch-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0f766e;
+    background: #ccfbf1;
+    padding: 2px 8px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.remove-batch-btn {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+.remove-batch-btn:hover {
+    background: #fee2e2;
+}
+
+.payment-summary-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 12px;
+}
+
+.badge-status {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badge-advance {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.badge-partial {
+    background: #e0e7ff;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+}
+
+.badge-paid {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.badge-type-pill {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #334155;
+    text-transform: uppercase;
 }
 
 /* Print Specific Rules */
