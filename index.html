@@ -763,6 +763,80 @@ textarea {
     opacity: 0.97;
 }
 
+/* Compact tax-invoice layout based on the supplied reference */
+.invoice-sheet {
+    padding: 7mm 10mm 6mm;
+    font-family: Arial, sans-serif;
+    font-size: 9px;
+    line-height: 1.28;
+}
+.brand-logos-row, .header-divider { display: none !important; }
+.invoice-reference-heading {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 22px;
+    margin-bottom: 4px;
+    font-size: 8px;
+    font-style: italic;
+}
+.invoice-reference-heading .heading-center { text-align: center; font-size: 16px; font-style: normal; font-weight: 800; }
+.invoice-reference-heading .heading-right { text-align: right; }
+.invoice-grid-box {
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 4px;
+    border-width: 1.5px;
+}
+.grid-cell { min-height: 0; padding: 6px 8px; }
+.cell-supplier { min-height: 82px; }
+.cell-invoice-meta { min-height: 82px; position: relative; }
+.meta-invoice-title { display: none; }
+.meta-details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; }
+.meta-details p { margin: 0; padding: 0 2px; }
+.cell-billing, .cell-pos { min-height: 108px; }
+.billing-header, .pos-header { text-decoration: none; letter-spacing: 0; margin: -6px -8px 6px; padding: 4px 7px; border-bottom: 1px solid #111; font-size: 9px; }
+.table-container { margin-top: 0; }
+.invoice-table { table-layout: fixed; }
+.invoice-table th, .invoice-table td { padding: 4px 3px; font-size: 7.5px; }
+.invoice-table th { background: #d6e8fb; text-transform: none; }
+.invoice-table td { line-height: 1.22; }
+.invoice-table tr.filler-row td { height: 18px; }
+.invoice-table tr.tax-filler-row td { height: 270px; vertical-align: bottom; }
+.invoice-table td.tax-summary-anchor { position: relative; overflow: visible; }
+.tax-summary-overlay { position: absolute; right: -1px; bottom: -1px; width: 190mm; z-index: 3; pointer-events: none; }
+.tax-summary-line { display: grid; height: 24px; align-items: center; font-size: 7.5px; line-height: 1; }
+.tax-summary-line.intra { grid-template-columns: 5.5% 30% 8% 4% 4% 8% 7.5% 5.5% 5.5% 5.5% 5.5% 11%; }
+.tax-summary-line.inter { grid-template-columns: 6% 34% 8% 5% 5% 9% 9% 6% 6% 12%; }
+.tax-summary-line .tax-summary-label { grid-column: 2; text-align: right; padding-right: 4px; }
+.tax-summary-line.intra .tax-summary-value { grid-column: 12; }
+.tax-summary-line.inter .tax-summary-value { grid-column: 10; }
+.tax-summary-line .tax-summary-value { text-align: right; white-space: nowrap; font-weight: 700; }
+.tax-summary-line.emphasized { font-weight: 800; }
+.invoice-table tr.amount-words-row td { border-top: 1px solid #111; font-size: 8px; }
+.invoice-table tr.amount-words-row td.amount-words-total { text-align: right; font-weight: 700; }
+.invoice-table.tax-format-table tbody tr:not(.amount-words-row) td:nth-child(7) { background: #d6e8fb; }
+.invoice-table tr.total-row td { border-top-width: 1px; border-bottom-width: 1px; }
+.terms-container { margin-top: 0; }
+.terms-header { text-decoration: none; margin-bottom: 2px; }
+.terms-list { padding-left: 14px; margin: 0; font-size: 7.3px; line-height: 1.18; }
+.terms-list li { margin-bottom: 1px; }
+.bank-signature-row {
+    margin-top: 5px;
+    padding: 0;
+    align-items: stretch;
+    border: 1px solid #111;
+}
+.bank-details-box-main, .signature-box-main { width: 50%; padding: 6px 8px; box-sizing: border-box; }
+.bank-details-box-main { border-right: 1px solid #111; }
+.bank-details-header { text-decoration: none; margin-bottom: 3px; }
+.bank-details-lines p { margin-bottom: 2px; font-size: 8px; }
+.signature-box-main { justify-content: space-between; }
+.signature-box-main::before { content: "Certified that the particulars given above are true and correct"; font-size: 8px; }
+.signature-area { min-height: 56px; align-items: center; }
+.signature-image { max-height: 68px; max-width: 190px; }
+.signature-box-main::after { content: "Authorised Signatory"; font-size: 8px; line-height: 1.2; }
+.invoice-reference-footer { margin-top: 4px; text-align: center; font-size: 8px; font-style: italic; }
+
 /* Responsive Grid / Desktop styling */
 @media (max-width: 1200px) {
     .app-container {
@@ -872,6 +946,12 @@ textarea {
         print-color-adjust: exact !important;
         color-adjust: exact !important;
     }
+}
+
+@media print {
+    .invoice-sheet { padding: 7mm 10mm 6mm !important; }
+    .invoice-table th { background: #d6e8fb !important; }
+    .terms-container { border-top: 1px solid #111; padding-top: 3px; }
 }
 
 /* Payment & Receipt Batches Styles */
@@ -1307,7 +1387,12 @@ textarea {
             <!-- The A4 Sheet container -->
             <div class="a4-page-wrapper">
                 <div id="invoice-sheet" class="invoice-sheet">
-                    <!-- Top Branded Header -->
+                    <div class="invoice-reference-heading">
+                        <span>♧&nbsp; Thank you for doing business with us</span>
+                        <strong class="heading-center" id="p-reference-title">TAX INVOICE</strong>
+                        <span class="heading-right">Original For Recipient</span>
+                    </div>
+                    <!-- Top Branded Header (retained for receipt variants) -->
                     <div class="brand-logos-row" id="p-brand-logos-row">
                         <!-- Left Logo: Ion Exchange -->
                         <div class="logo-html logo-left" style="display: flex; align-items: center; justify-content: flex-start; width: 147px; height: 42px;">
@@ -1334,6 +1419,7 @@ textarea {
                             <div class="meta-details">
                                 <p><span id="p-invoice-label">Invoice No:</span> <strong id="p-invoice-number">-</strong></p>
                                 <p><span id="p-date-label">Invoice Date</span> : <strong id="p-invoice-date">-</strong></p>
+                                <p>Reverse Charge<br><strong id="p-reverse-charge">NO</strong></p>
                             </div>
                         </div>
                         <!-- Cell 3: Billing Address -->
@@ -1359,19 +1445,12 @@ textarea {
                                 <tr id="p-table-head">
                                     <!-- Dynamic headers -->
                                 </tr>
+                                <tr id="p-table-subhead" class="table-subhead"></tr>
                             </thead>
                             <tbody id="p-items-tbody">
                                 <!-- Dynamic rows -->
                             </tbody>
                         </table>
-                    </div>
-
-                    <!-- Terms & Conditions -->
-                    <div class="terms-container">
-                        <div class="terms-header">TERMS & CONDITIONS:</div>
-                        <ol class="terms-list" id="p-terms-list">
-                            <!-- Populated dynamically -->
-                        </ol>
                     </div>
 
                     <!-- Bank details & Signature Row -->
@@ -1396,6 +1475,12 @@ textarea {
                             </div>
                         </div>
                     </div>
+                    <!-- Terms & Conditions -->
+                    <div class="terms-container">
+                        <div class="terms-header">TERMS AND CONDITIONS</div>
+                        <ol class="terms-list" id="p-terms-list"><!-- Populated dynamically --></ol>
+                    </div>
+                    <div class="invoice-reference-footer">Thank you for your business</div>
                 </div>
             </div>
             </div>
@@ -2135,6 +2220,8 @@ textarea {
                     previewTitle.textContent = 'TAX INVOICE';
                 }
             }
+            const referenceTitle = document.getElementById("p-reference-title");
+            if (referenceTitle && previewTitle) referenceTitle.textContent = previewTitle.textContent;
             const previewLabel = document.getElementById("p-invoice-label");
             if (previewLabel) {
                 if (invType === 'receipt' || invType === 'cash') {
@@ -2277,8 +2364,13 @@ textarea {
             
             // 3. Render Table Headers dynamically
             const tableHead = document.getElementById("p-table-head");
+            const tableSubhead = document.getElementById("p-table-subhead");
             const tableBody = document.getElementById("p-items-tbody");
+            const invoiceTable = tableHead.closest("table");
+            invoiceTable.classList.toggle("tax-format-table", !['bill', 'receipt', 'cash'].includes(invType));
             tableBody.innerHTML = "";
+            tableSubhead.innerHTML = "";
+            tableSubhead.style.display = "none";
 
             if (invType === 'receipt' || invType === 'cash') {
                 // MONEY / PAYMENT RECEIPT TABLE: Shows batches with Amount Description, Transaction Type, Ref No, Date of Receipt
@@ -2375,27 +2467,33 @@ textarea {
                     `;
                 } else if (isIntraState) {
                     tableHead.innerHTML = `
-                        <th style="width: 5%; text-align: center;">SL. NO.</th>
-                        <th style="width: 35%; text-align: left;">PRODUCT</th>
-                        <th style="width: 10%; text-align: center;">HSN CODE</th>
-                        <th style="width: 10%; text-align: right;">PRICE</th>
-                        <th style="width: 10%; text-align: center;">QTY / NOS.</th>
-                        <th style="width: 8%; text-align: right;">CGST</th>
-                        <th style="width: 8%; text-align: right;">SGST</th>
-                        <th style="width: 8%; text-align: right;">GST</th>
-                        <th style="width: 12%; text-align: right;">AMOUNT (RS)</th>
+                        <th rowspan="2" style="width: 5.5%;">Sr.<br>No.</th>
+                        <th rowspan="2" style="width: 30%;">Name of Product</th>
+                        <th rowspan="2" style="width: 8%;">HSN Code</th>
+                        <th rowspan="2" style="width: 4%;">QTY</th>
+                        <th rowspan="2" style="width: 4%;">Unit</th>
+                        <th rowspan="2" style="width: 8%;">Rate</th>
+                        <th rowspan="2" style="width: 7.5%;">Taxable<br>Value</th>
+                        <th colspan="2" style="width: 11%;">CGST</th>
+                        <th colspan="2" style="width: 11%;">SGST</th>
+                        <th rowspan="2" style="width: 11%;">Total</th>
                     `;
+                    tableSubhead.style.display = "table-row";
+                    tableSubhead.innerHTML = `<th>Rate</th><th>Amount</th><th>Rate</th><th>Amount</th>`;
                 } else {
                     tableHead.innerHTML = `
-                        <th style="width: 5%; text-align: center;">SL. NO.</th>
-                        <th style="width: 40%; text-align: left;">PRODUCT</th>
-                        <th style="width: 10%; text-align: center;">HSN CODE</th>
-                        <th style="width: 10%; text-align: right;">PRICE</th>
-                        <th style="width: 10%; text-align: center;">QTY / NOS.</th>
-                        <th style="width: 10%; text-align: right;">IGST</th>
-                        <th style="width: 10%; text-align: right;">GST</th>
-                        <th style="width: 12%; text-align: right;">AMOUNT (RS)</th>
+                        <th rowspan="2" style="width: 6%;">Sr.<br>No.</th>
+                        <th rowspan="2" style="width: 34%;">Name of Product</th>
+                        <th rowspan="2" style="width: 8%;">HSN Code</th>
+                        <th rowspan="2" style="width: 5%;">QTY</th>
+                        <th rowspan="2" style="width: 5%;">Unit</th>
+                        <th rowspan="2" style="width: 9%;">Rate</th>
+                        <th rowspan="2" style="width: 9%;">Taxable<br>Value</th>
+                        <th colspan="2" style="width: 12%;">IGST</th>
+                        <th rowspan="2" style="width: 12%;">Total</th>
                     `;
+                    tableSubhead.style.display = "table-row";
+                    tableSubhead.innerHTML = `<th>Rate</th><th>Amount</th>`;
                 }
 
                 // 4. Math Calculations & Row Renderings for Invoices
@@ -2404,6 +2502,10 @@ textarea {
                 let totalSgst = 0;
                 let totalIgst = 0;
                 let totalInvoice = 0;
+                const formatTaxTableNumber = (amount, decimals = 2) => new Intl.NumberFormat('en-IN', {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals
+                }).format(parseFloat(amount) || 0);
 
                 invoiceItems.forEach((item, index) => {
                     const qty = item.qty || 0;
@@ -2471,131 +2573,109 @@ textarea {
                             <td style="text-align: center;">${index + 1}</td>
                             <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
                             <td style="text-align: center;">${hsn}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
-                            <td style="text-align: center;">${qtyText}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(cgstAmount)}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(sgstAmount)}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(taxAmount)}</td>
-                            <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
+                            <td style="text-align: center;">${qty}</td>
+                            <td style="text-align: center;">${item.unit || ''}</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(rate, 2)}</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(taxableValue)}</td>
+                            <td style="text-align: center;">${(gstRate / 2).toFixed(2)}%</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(cgstAmount)}</td>
+                            <td style="text-align: center;">${(gstRate / 2).toFixed(2)}%</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(sgstAmount)}</td>
+                            <td style="text-align: right; font-weight: bold;">₹ ${formatTaxTableNumber(totalRowValue, 2)}</td>
                         `;
                     } else {
                         row.innerHTML = `
                             <td style="text-align: center;">${index + 1}</td>
                             <td style="text-align: left;"><strong>${item.description || 'Description'}</strong></td>
                             <td style="text-align: center;">${hsn}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(displayRate)}</td>
-                            <td style="text-align: center;">${qtyText}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(igstAmount)}</td>
-                            <td style="text-align: right;">${formatIndianInvoiceCurrency(taxAmount)}</td>
-                            <td style="text-align: right; font-weight: bold;">${formatIndianInvoiceCurrency(totalRowValue)}</td>
+                            <td style="text-align: center;">${qty}</td>
+                            <td style="text-align: center;">${item.unit || ''}</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(rate, 2)}</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(taxableValue)}</td>
+                            <td style="text-align: center;">${gstRate.toFixed(2)}%</td>
+                            <td style="text-align: right;">${formatTaxTableNumber(igstAmount)}</td>
+                            <td style="text-align: right; font-weight: bold;">₹ ${formatTaxTableNumber(totalRowValue, 2)}</td>
                         `;
                     }
                     tableBody.appendChild(row);
                 });
 
-                // 5. Add filler rows to maintain vertical grid lines to a minimum of 8 rows
-                const minRows = 8;
-                const currentItemCount = invoiceItems.length;
-                if (currentItemCount < minRows) {
-                    const fillerCount = minRows - currentItemCount;
-                    for (let i = 0; i < fillerCount; i++) {
+                // 5. Keep the GST table open like the supplied format, with totals at its foot.
+                if (invType === 'bill') {
+                    const minRows = 8;
+                    for (let i = invoiceItems.length; i < minRows; i++) {
                         const fillerRow = document.createElement("tr");
                         fillerRow.className = "filler-row";
-                        if (invType === 'bill') {
-                            fillerRow.innerHTML = `
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                            `;
-                        } else if (isIntraState) {
-                            fillerRow.innerHTML = `
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                            `;
-                        } else {
-                            fillerRow.innerHTML = `
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                            `;
-                        }
+                        fillerRow.innerHTML = `<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>`;
                         tableBody.appendChild(fillerRow);
                     }
-                }
+                    const rowTotal = document.createElement("tr");
+                    rowTotal.className = "total-row";
+                    rowTotal.innerHTML = `<td colspan="4" style="text-align:left;font-weight:800;">TOTAL</td><td style="text-align:right;font-weight:800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>`;
+                    tableBody.appendChild(rowTotal);
 
-                // 6. Append single TOTAL Row
-                const rowTotal = document.createElement("tr");
-                rowTotal.className = "total-row";
-                if (invType === 'bill') {
-                    rowTotal.innerHTML = `
-                        <td colspan="4" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
-                        <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
-                    `;
-                } else if (isIntraState) {
-                    rowTotal.innerHTML = `
-                        <td colspan="8" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
-                        <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
-                    `;
+                    if (totalReceived > 0) {
+                        const invBalance = Math.max(0, totalInvoice - totalReceived);
+                        const rowAdvance = document.createElement("tr");
+                        rowAdvance.innerHTML = `<td colspan="4" style="text-align:left;">Less: Advance / Received (${receiptPayments.map(p => p.description || p.type).join(', ')})</td><td style="text-align:right;color:#15803d;font-weight:bold;">- ${formatIndianInvoiceCurrency(totalReceived)}</td>`;
+                        tableBody.appendChild(rowAdvance);
+                        const rowNetBal = document.createElement("tr");
+                        rowNetBal.innerHTML = `<td colspan="4" style="text-align:left;font-weight:bold;">BALANCE PAYABLE</td><td style="text-align:right;font-weight:800;">${formatIndianInvoiceCurrency(invBalance)}</td>`;
+                        tableBody.appendChild(rowNetBal);
+                    }
+
+                    const rowWords = document.createElement("tr");
+                    rowWords.className = "amount-words-row";
+                    rowWords.innerHTML = `<td colspan="5" style="text-align:left;"><strong>Amount in Words:</strong> ${convertNumberToWords(totalInvoice)}</td>`;
+                    tableBody.appendChild(rowWords);
                 } else {
-                    rowTotal.innerHTML = `
-                        <td colspan="7" style="text-align: left; font-weight: 800; text-transform: uppercase;">TOTAL</td>
-                        <td style="text-align: right; font-weight: 800;">${formatIndianInvoiceCurrency(totalInvoice)}</td>
+                    const columnCount = isIntraState ? 12 : 10;
+                    const summaryLines = [
+                        { label: "Taxable Amount", value: `₹ ${formatTaxTableNumber(totalTaxable)}` }
+                    ];
+                    if (isIntraState) {
+                        summaryLines.push(
+                            { label: "Add: CGST", value: `₹ ${formatTaxTableNumber(totalCgst)}` },
+                            { label: "Add: SGST", value: `₹ ${formatTaxTableNumber(totalSgst)}` }
+                        );
+                    } else {
+                        summaryLines.push({ label: "Add: IGST", value: `₹ ${formatTaxTableNumber(totalIgst)}` });
+                    }
+                    summaryLines.push({ label: "TOTAL", value: `₹ ${formatTaxTableNumber(totalInvoice, 2)}`, emphasized: true });
+                    if (totalReceived > 0) {
+                        summaryLines.push({ label: "Less: Advance / Received", value: `- ₹ ${formatTaxTableNumber(totalReceived, 2)}` });
+                    }
+                    summaryLines.push({
+                        label: "Balance Due",
+                        value: `₹ ${formatTaxTableNumber(Math.max(0, totalInvoice - totalReceived), 2)}`,
+                        emphasized: true
+                    });
+
+                    const summaryClass = isIntraState ? "intra" : "inter";
+                    const summaryHtml = summaryLines.map(line => `
+                        <div class="tax-summary-line ${summaryClass}${line.emphasized ? ' emphasized' : ''}">
+                            <span class="tax-summary-label">${line.label}</span>
+                            <span class="tax-summary-value">${line.value}</span>
+                        </div>
+                    `).join("");
+                    const fillerCells = Array.from({ length: columnCount }, () => `<td>&nbsp;</td>`);
+                    fillerCells[columnCount - 1] = `<td class="tax-summary-anchor"><div class="tax-summary-overlay">${summaryHtml}</div></td>`;
+                    const fillerRow = document.createElement("tr");
+                    fillerRow.className = "tax-filler-row";
+                    fillerRow.innerHTML = fillerCells.join("");
+                    tableBody.appendChild(fillerRow);
+
+                    const rowWords = document.createElement("tr");
+                    rowWords.className = "amount-words-row";
+                    const wordsLabelSpan = isIntraState ? 9 : 7;
+                    const totalLabelSpan = 2;
+                    rowWords.innerHTML = `
+                        <td colspan="${wordsLabelSpan}" style="text-align:left;"><strong>Total Amount in words :-</strong> ${convertNumberToWords(totalInvoice)}</td>
+                        <td colspan="${totalLabelSpan}" class="amount-words-total">Total</td>
+                        <td class="tax-summary-value">₹ ${formatTaxTableNumber(totalInvoice, 2)}</td>
                     `;
+                    tableBody.appendChild(rowWords);
                 }
-                tableBody.appendChild(rowTotal);
-
-                // If advance/batch payment was recorded, show deduction & balance payable
-                if (totalReceived > 0) {
-                    const invBalance = Math.max(0, totalInvoice - totalReceived);
-                    const colSpan = (invType === 'bill') ? 4 : (isIntraState ? 8 : 7);
-                    
-                    const rowAdvance = document.createElement("tr");
-                    rowAdvance.innerHTML = `
-                        <td colspan="${colSpan}" style="text-align: left; font-size: 9px; padding: 3px 8px; background: #f8fafc; border-top: 1px dashed #000;">
-                            <span>Less: Advance / Received (${receiptPayments.map(p => p.description || p.type).join(', ')})</span>
-                        </td>
-                        <td style="text-align: right; font-size: 9px; padding: 3px 8px; background: #f8fafc; border-top: 1px dashed #000; color: #15803d; font-weight: bold;">
-                            - ${formatIndianInvoiceCurrency(totalReceived)}
-                        </td>
-                    `;
-                    tableBody.appendChild(rowAdvance);
-
-                    const rowNetBal = document.createElement("tr");
-                    rowNetBal.innerHTML = `
-                        <td colspan="${colSpan}" style="text-align: left; font-size: 9.5px; padding: 4px 8px; font-weight: bold; background: #f1f5f9; border-top: 1px solid #000;">
-                            BALANCE PAYABLE AFTER INSTALLATION
-                        </td>
-                        <td style="text-align: right; font-size: 10px; padding: 4px 8px; font-weight: 800; background: #f1f5f9; border-top: 1px solid #000; color: #b91c1c;">
-                            ${formatIndianInvoiceCurrency(invBalance)}
-                        </td>
-                    `;
-                    tableBody.appendChild(rowNetBal);
-                }
-
-                // Append Amount in Words row
-                const rowWords = document.createElement("tr");
-                rowWords.className = "amount-words-row";
-                const colSpan = (invType === 'bill') ? 5 : (isIntraState ? 9 : 8);
-                rowWords.innerHTML = `
-                    <td colspan="${colSpan}" style="text-align: left; font-weight: 600; padding: 5px 8px; font-size: 9px; background: #ffffff;">
-                        <strong>Amount in Words:</strong> <span style="font-weight: 700; text-transform: capitalize;">${convertNumberToWords(totalInvoice)}</span>
-                    </td>
-                `;
-                tableBody.appendChild(rowWords);
             }
 
             // 7. Populate Terms list
@@ -2645,6 +2725,7 @@ textarea {
                     bankHeader.textContent = "A/C DETAILS FOR RTGS & NEFT";
                     bankContent.innerHTML = `
                         <p>Name : <strong id="p-bank-acc-name">${accountName}</strong></p>
+                        <p>UPI ID : <strong>${upiId}</strong></p>
                         <p>A/c. No. <strong id="p-bank-acc-no">${accountNo}</strong></p>
                         <p>Type of Account : <span id="p-bank-acc-type">${accountType}</span></p>
                         <p>Bank: <span id="p-bank-name">${bankName}</span></p>
