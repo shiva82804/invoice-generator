@@ -48,6 +48,27 @@
     --transition-smooth: all 0.2s ease-in-out;
 }
 
+/* Day & Light Mode Variables */
+[data-theme="light"] {
+    --bg-app: #f1f5f9;
+    --bg-sidebar: rgba(255, 255, 255, 0.95);
+    --border-color: rgba(15, 23, 42, 0.12);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --input-bg: #ffffff;
+    --input-focus: rgba(37, 99, 235, 0.2);
+    
+    --shadow-premium: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+    --shadow-sheet: 0 20px 40px -15px rgba(15, 23, 42, 0.25);
+}
+
 /* Reset and Globals */
 * {
     margin: 0;
@@ -1087,16 +1108,221 @@ textarea {
     color: #0f172a;
     border: 1px solid #cbd5e1;
 }
+
+/* ==========================================================================
+   Day & Light Mode Component Overrides
+   ========================================================================== */
+[data-theme="light"] body,
+body.light-mode {
+    background: radial-gradient(circle at top right, #e2e8f0, var(--bg-app));
+    color: var(--text-primary);
+}
+
+[data-theme="light"] .editor-panel {
+    background: var(--bg-sidebar);
+    border-right-color: var(--border-color);
+    box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .logo-area h1 {
+    background: linear-gradient(to right, #0f172a, #2563eb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+[data-theme="light"] .form-section {
+    background: #ffffff;
+    border-color: var(--border-color);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .form-section:hover {
+    border-color: rgba(37, 99, 235, 0.3);
+}
+
+[data-theme="light"] input[type="text"],
+[data-theme="light"] input[type="number"],
+[data-theme="light"] input[type="email"],
+[data-theme="light"] input[type="date"],
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+    background: var(--input-bg);
+    border-color: #cbd5e1;
+    color: var(--text-primary);
+}
+
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder {
+    color: var(--text-muted);
+}
+
+[data-theme="light"] input[readonly] {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: var(--text-secondary);
+}
+
+[data-theme="light"] select option {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+[data-theme="light"] .item-form-card {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .item-card-header {
+    border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .payment-batch-card {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .payment-batch-card:hover {
+    background: #ffffff;
+    border-color: var(--accent);
+}
+
+[data-theme="light"] .payment-card-header {
+    border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .payment-summary-card {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+[data-theme="light"] .pay-stat-status {
+    border-top-color: #cbd5e1;
+}
+
+[data-theme="light"] .preview-panel {
+    background: #cbd5e1;
+}
+
+[data-theme="light"] .preview-toolbar {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .btn-secondary {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+
+[data-theme="light"] .btn-secondary:hover {
+    background: #cbd5e1;
+}
+
+[data-theme="light"] .btn-secondary-outline {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+[data-theme="light"] .btn-secondary-outline:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+[data-theme="light"] .btn-danger {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+
+[data-theme="light"] .btn-danger:hover {
+    background: var(--danger);
+    color: #ffffff;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.2);
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.35);
+}
+
+/* Theme Toggle Button Styling */
+.theme-toggle-btn, .theme-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: var(--transition-smooth);
+}
+
+.theme-toggle-pill {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 5px 12px;
+    color: var(--text-primary);
+}
+
+.theme-toggle-pill:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--accent);
+}
+
+[data-theme="light"] .theme-toggle-pill {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+[data-theme="light"] .theme-toggle-pill:hover {
+    background: #e2e8f0;
+    border-color: var(--primary);
+}
+
+.theme-icon {
+    width: 15px;
+    height: 15px;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover .theme-icon,
+.theme-toggle-pill:hover .theme-icon {
+    transform: rotate(25deg);
+}
         </style>
+    <script>
+        // Apply saved theme immediately before render to avoid flash
+        (function() {
+            try {
+                var savedTheme = localStorage.getItem('invoice_theme_mode');
+                if (savedTheme === 'light') {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 <body>
     <div class="app-container">
         <!-- Sidebar / Editor Panel -->
         <aside class="editor-panel no-print">
             <header class="editor-header">
-                <div class="logo-area">
-                    <div class="logo-icon">₹</div>
-                    <h1>GST Invoice Pro</h1>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <div class="logo-area" style="margin-bottom: 0;">
+                        <div class="logo-icon">₹</div>
+                        <h1>GST Invoice Pro</h1>
+                    </div>
+                    <button id="sidebar-theme-toggle-btn" class="theme-toggle-pill" type="button" title="Switch between Day and Night Mode">
+                        <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                        <span class="theme-pill-text">Day Mode</span>
+                    </button>
                 </div>
                 <p class="subtitle">Custom Format: Ion Exchange / Zero B Dealer</p>
                 <div class="action-buttons-top">
@@ -1220,7 +1446,7 @@ textarea {
                 </section>
 
                 <!-- Payment & Receipt Batches Section -->
-                <section class="form-section" id="payment-batches-section">
+                <section class="form-section hidden" id="payment-batches-section">
                     <div class="section-header-row">
                         <h2 class="section-title">
                             <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><path d="M12 15h.01M16 15h.01M8 15h.01"/></svg>
@@ -1373,6 +1599,10 @@ textarea {
             <div class="preview-toolbar no-print">
                 <span class="preview-mode-tag">A4 Target Format Live Preview</span>
                 <div class="preview-actions">
+                    <button id="theme-toggle-btn" class="btn btn-secondary-outline theme-toggle-btn" type="button" title="Switch between Day and Night Mode">
+                        <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                        <span>Day Mode</span>
+                    </button>
                     <button id="print-invoice-btn" class="btn btn-secondary-outline">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
                         Print Invoice
@@ -1549,11 +1779,61 @@ textarea {
         let cashReceiptTerms = defaultCashTerms;
         let receiptTerms = defaultReceiptTerms;
 
+        // Theme Mode (Day/Light vs Night/Dark) Management
+        function initThemeMode() {
+            let savedTheme = 'dark';
+            if (isStorageAvailable()) {
+                savedTheme = localStorage.getItem('invoice_theme_mode') || 'dark';
+            }
+            applyThemeMode(savedTheme);
+        }
+
+        function applyThemeMode(theme) {
+            const isLight = (theme === 'light');
+            document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+            document.body.classList.toggle('light-mode', isLight);
+            
+            updateThemeButtons(isLight);
+            
+            if (isStorageAvailable()) {
+                try {
+                    localStorage.setItem('invoice_theme_mode', isLight ? 'light' : 'dark');
+                } catch (e) {
+                    console.warn('Theme save failed:', e);
+                }
+            }
+        }
+
+        function toggleThemeMode() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+            const newTheme = (currentTheme === 'light') ? 'dark' : 'light';
+            applyThemeMode(newTheme);
+        }
+
+        function updateThemeButtons(isLight) {
+            const sunSvg = `<svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+            const moonSvg = `<svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+            
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.innerHTML = (isLight ? moonSvg : sunSvg) + `<span>${isLight ? 'Night Mode' : 'Day Mode'}</span>`;
+                btn.setAttribute('title', isLight ? 'Switch to Night / Dark Mode' : 'Switch to Day / Light Mode');
+            }
+            
+            const headerBtn = document.getElementById('sidebar-theme-toggle-btn');
+            if (headerBtn) {
+                headerBtn.innerHTML = (isLight ? moonSvg : sunSvg) + `<span class="theme-pill-text">${isLight ? 'Night Mode' : 'Day Mode'}</span>`;
+                headerBtn.setAttribute('title', isLight ? 'Switch to Night / Dark Mode' : 'Switch to Day / Light Mode');
+            }
+        }
+
         // Initialize Elements
         document.addEventListener("DOMContentLoaded", () => {
+            initThemeMode();
             populateStateDropdowns();
             setupEventListeners();
             loadFromLocalStorage();
+            updateDocumentTypeUI(document.getElementById("invoice-type").value);
             
             // Set default dates
             const today = new Date().toISOString().split('T')[0];
@@ -1598,6 +1878,26 @@ textarea {
             });
         }
 
+        // Toggle UI fields based on selected Invoice Type
+        function updateDocumentTypeUI(selectedType) {
+            const taxModeGroup = document.getElementById("tax-mode-group");
+            const payBatchesSection = document.getElementById("payment-batches-section");
+            
+            // Toggle Tax Mode visibility
+            if (selectedType === 'bill' || selectedType === 'cash' || selectedType === 'receipt') {
+                if (taxModeGroup) taxModeGroup.classList.add('hidden');
+            } else {
+                if (taxModeGroup) taxModeGroup.classList.remove('hidden');
+            }
+
+            // Payment Batches & Balance Due section visibility (hidden only for Tax Invoice)
+            if (selectedType === 'tax') {
+                if (payBatchesSection) payBatchesSection.classList.add('hidden');
+            } else {
+                if (payBatchesSection) payBatchesSection.classList.remove('hidden');
+            }
+        }
+
         // Setup all form & action event listeners
         function setupEventListeners() {
             // State dropdown changes -> update state code
@@ -1634,11 +1934,10 @@ textarea {
                 calculateAndUpdateInvoice();
             });
 
-            // Invoice Type change event listener to switch terms and toggle GST UI
+            // Invoice Type change event listener to switch terms and toggle UI visibility
             document.getElementById("invoice-type").addEventListener("change", (e) => {
                 const selectedType = e.target.value;
                 const termsTextarea = document.getElementById("terms-text");
-                const taxModeGroup = document.getElementById("tax-mode-group");
                 
                 // Swap terms
                 if (selectedType === 'tax') {
@@ -1653,12 +1952,8 @@ textarea {
                     termsTextarea.value = billTerms;
                 }
 
-                // Toggle Tax Mode visibility
-                if (selectedType === 'bill' || selectedType === 'cash' || selectedType === 'receipt') {
-                    if (taxModeGroup) taxModeGroup.classList.add('hidden');
-                } else {
-                    if (taxModeGroup) taxModeGroup.classList.remove('hidden');
-                }
+                // Toggle Tax Mode and Payment Batches / Balance Due section visibility
+                updateDocumentTypeUI(selectedType);
 
                 // Re-render items to toggle GST rate visibility
                 renderItemCards();
@@ -1743,6 +2038,11 @@ textarea {
             document.getElementById("reset-btn").addEventListener("click", resetForm);
             document.getElementById("print-invoice-btn").addEventListener("click", () => window.print());
             document.getElementById("download-pdf-btn").addEventListener("click", downloadPDF);
+            
+            const themeToggleBtn = document.getElementById("theme-toggle-btn");
+            if (themeToggleBtn) themeToggleBtn.addEventListener("click", toggleThemeMode);
+            const sidebarThemeBtn = document.getElementById("sidebar-theme-toggle-btn");
+            if (sidebarThemeBtn) sidebarThemeBtn.addEventListener("click", toggleThemeMode);
         }
 
         // Add a new payment batch entry
@@ -2642,14 +2942,16 @@ textarea {
                         summaryLines.push({ label: "Add: IGST", value: `₹ ${formatTaxTableNumber(totalIgst)}` });
                     }
                     summaryLines.push({ label: "TOTAL", value: `₹ ${formatTaxTableNumber(totalInvoice, 2)}`, emphasized: true });
-                    if (totalReceived > 0) {
-                        summaryLines.push({ label: "Less: Advance / Received", value: `- ₹ ${formatTaxTableNumber(totalReceived, 2)}` });
+                    if (invType !== 'tax') {
+                        if (totalReceived > 0) {
+                            summaryLines.push({ label: "Less: Advance / Received", value: `- ₹ ${formatTaxTableNumber(totalReceived, 2)}` });
+                        }
+                        summaryLines.push({
+                            label: "Balance Due",
+                            value: `₹ ${formatTaxTableNumber(Math.max(0, totalInvoice - totalReceived), 2)}`,
+                            emphasized: true
+                        });
                     }
-                    summaryLines.push({
-                        label: "Balance Due",
-                        value: `₹ ${formatTaxTableNumber(Math.max(0, totalInvoice - totalReceived), 2)}`,
-                        emphasized: true
-                    });
 
                     const summaryClass = isIntraState ? "intra" : "inter";
                     const summaryHtml = summaryLines.map(line => `
@@ -2907,6 +3209,7 @@ textarea {
 
             renderItemCards();
             renderPaymentBatchCards();
+            updateDocumentTypeUI(document.getElementById("invoice-type").value);
             saveToLocalStorage();
             calculateAndUpdateInvoice();
         }
@@ -2929,6 +3232,7 @@ textarea {
 
                 populateStateDropdowns();
                 document.getElementById("invoice-type").value = "tax";
+                updateDocumentTypeUI("tax");
                 document.getElementById("terms-text").value = defaultTaxTerms;
                 document.getElementById("supplier-state-code").value = "";
                 document.getElementById("customer-state-code").value = "";
@@ -3124,13 +3428,8 @@ textarea {
                     document.getElementById("terms-text").value = billTerms;
                 }
 
-                // Toggle Tax Mode visibility on load
-                const taxModeGroup = document.getElementById("tax-mode-group");
-                if (currentType === 'bill' || currentType === 'cash' || currentType === 'receipt') {
-                    if (taxModeGroup) taxModeGroup.classList.add('hidden');
-                } else {
-                    if (taxModeGroup) taxModeGroup.classList.remove('hidden');
-                }
+                // Toggle UI fields visibility based on loaded document type
+                updateDocumentTypeUI(currentType);
 
                 if (profile.showSignature !== undefined) {
                     const chk = document.getElementById("show-signature");

@@ -60,11 +60,61 @@
         let cashReceiptTerms = defaultCashTerms;
         let receiptTerms = defaultReceiptTerms;
 
+        // Theme Mode (Day/Light vs Night/Dark) Management
+        function initThemeMode() {
+            let savedTheme = 'dark';
+            if (isStorageAvailable()) {
+                savedTheme = localStorage.getItem('invoice_theme_mode') || 'dark';
+            }
+            applyThemeMode(savedTheme);
+        }
+
+        function applyThemeMode(theme) {
+            const isLight = (theme === 'light');
+            document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+            document.body.classList.toggle('light-mode', isLight);
+            
+            updateThemeButtons(isLight);
+            
+            if (isStorageAvailable()) {
+                try {
+                    localStorage.setItem('invoice_theme_mode', isLight ? 'light' : 'dark');
+                } catch (e) {
+                    console.warn('Theme save failed:', e);
+                }
+            }
+        }
+
+        function toggleThemeMode() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+            const newTheme = (currentTheme === 'light') ? 'dark' : 'light';
+            applyThemeMode(newTheme);
+        }
+
+        function updateThemeButtons(isLight) {
+            const sunSvg = `<svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+            const moonSvg = `<svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+            
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.innerHTML = (isLight ? moonSvg : sunSvg) + `<span>${isLight ? 'Night Mode' : 'Day Mode'}</span>`;
+                btn.setAttribute('title', isLight ? 'Switch to Night / Dark Mode' : 'Switch to Day / Light Mode');
+            }
+            
+            const headerBtn = document.getElementById('sidebar-theme-toggle-btn');
+            if (headerBtn) {
+                headerBtn.innerHTML = (isLight ? moonSvg : sunSvg) + `<span class="theme-pill-text">${isLight ? 'Night Mode' : 'Day Mode'}</span>`;
+                headerBtn.setAttribute('title', isLight ? 'Switch to Night / Dark Mode' : 'Switch to Day / Light Mode');
+            }
+        }
+
         // Initialize Elements
         document.addEventListener("DOMContentLoaded", () => {
+            initThemeMode();
             populateStateDropdowns();
             setupEventListeners();
             loadFromLocalStorage();
+            updateDocumentTypeUI(document.getElementById("invoice-type").value);
             
             // Set default dates
             const today = new Date().toISOString().split('T')[0];
@@ -109,6 +159,26 @@
             });
         }
 
+        // Toggle UI fields based on selected Invoice Type
+        function updateDocumentTypeUI(selectedType) {
+            const taxModeGroup = document.getElementById("tax-mode-group");
+            const payBatchesSection = document.getElementById("payment-batches-section");
+            
+            // Toggle Tax Mode visibility
+            if (selectedType === 'bill' || selectedType === 'cash' || selectedType === 'receipt') {
+                if (taxModeGroup) taxModeGroup.classList.add('hidden');
+            } else {
+                if (taxModeGroup) taxModeGroup.classList.remove('hidden');
+            }
+
+            // Payment Batches & Balance Due section visibility (hidden only for Tax Invoice)
+            if (selectedType === 'tax') {
+                if (payBatchesSection) payBatchesSection.classList.add('hidden');
+            } else {
+                if (payBatchesSection) payBatchesSection.classList.remove('hidden');
+            }
+        }
+
         // Setup all form & action event listeners
         function setupEventListeners() {
             // State dropdown changes -> update state code
@@ -145,11 +215,10 @@
                 calculateAndUpdateInvoice();
             });
 
-            // Invoice Type change event listener to switch terms and toggle GST UI
+            // Invoice Type change event listener to switch terms and toggle UI visibility
             document.getElementById("invoice-type").addEventListener("change", (e) => {
                 const selectedType = e.target.value;
                 const termsTextarea = document.getElementById("terms-text");
-                const taxModeGroup = document.getElementById("tax-mode-group");
                 
                 // Swap terms
                 if (selectedType === 'tax') {
@@ -164,12 +233,8 @@
                     termsTextarea.value = billTerms;
                 }
 
-                // Toggle Tax Mode visibility
-                if (selectedType === 'bill' || selectedType === 'cash' || selectedType === 'receipt') {
-                    if (taxModeGroup) taxModeGroup.classList.add('hidden');
-                } else {
-                    if (taxModeGroup) taxModeGroup.classList.remove('hidden');
-                }
+                // Toggle Tax Mode and Payment Batches / Balance Due section visibility
+                updateDocumentTypeUI(selectedType);
 
                 // Re-render items to toggle GST rate visibility
                 renderItemCards();
@@ -254,6 +319,11 @@
             document.getElementById("reset-btn").addEventListener("click", resetForm);
             document.getElementById("print-invoice-btn").addEventListener("click", () => window.print());
             document.getElementById("download-pdf-btn").addEventListener("click", downloadPDF);
+            
+            const themeToggleBtn = document.getElementById("theme-toggle-btn");
+            if (themeToggleBtn) themeToggleBtn.addEventListener("click", toggleThemeMode);
+            const sidebarThemeBtn = document.getElementById("sidebar-theme-toggle-btn");
+            if (sidebarThemeBtn) sidebarThemeBtn.addEventListener("click", toggleThemeMode);
         }
 
         // Add a new payment batch entry
@@ -1154,8 +1224,8 @@
                 }
                 tableBody.appendChild(rowTotal);
 
-                // If advance/batch payment was recorded, show deduction & balance payable
-                if (totalReceived > 0) {
+                // If advance/batch payment was recorded, show deduction & balance payable (excluded for Tax Invoice)
+                if (invType !== 'tax' && totalReceived > 0) {
                     const invBalance = Math.max(0, totalInvoice - totalReceived);
                     const colSpan = (invType === 'bill') ? 4 : (isIntraState ? 8 : 7);
                     
@@ -1422,6 +1492,7 @@
 
             renderItemCards();
             renderPaymentBatchCards();
+            updateDocumentTypeUI(document.getElementById("invoice-type").value);
             saveToLocalStorage();
             calculateAndUpdateInvoice();
         }
@@ -1444,6 +1515,7 @@
 
                 populateStateDropdowns();
                 document.getElementById("invoice-type").value = "tax";
+                updateDocumentTypeUI("tax");
                 document.getElementById("terms-text").value = defaultTaxTerms;
                 document.getElementById("supplier-state-code").value = "";
                 document.getElementById("customer-state-code").value = "";
@@ -1639,13 +1711,8 @@
                     document.getElementById("terms-text").value = billTerms;
                 }
 
-                // Toggle Tax Mode visibility on load
-                const taxModeGroup = document.getElementById("tax-mode-group");
-                if (currentType === 'bill' || currentType === 'cash' || currentType === 'receipt') {
-                    if (taxModeGroup) taxModeGroup.classList.add('hidden');
-                } else {
-                    if (taxModeGroup) taxModeGroup.classList.remove('hidden');
-                }
+                // Toggle UI fields visibility based on loaded document type
+                updateDocumentTypeUI(currentType);
 
                 if (profile.showSignature !== undefined) {
                     const chk = document.getElementById("show-signature");
