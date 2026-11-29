@@ -818,27 +818,31 @@ textarea {
 .billing-header, .pos-header { text-decoration: none; letter-spacing: 0; margin: -6px -8px 6px; padding: 4px 7px; border-bottom: 1px solid #111; font-size: 9px; }
 .table-container { margin-top: 0; }
 .invoice-table { table-layout: fixed; }
-.invoice-table th, .invoice-table td { padding: 4px 4px; font-size: 7.5px; }
+.invoice-table th, .invoice-table td { padding: 3px 2px; font-size: 7.5px; line-height: 1.2; overflow: hidden; }
 .invoice-table th { background: #d6e8fb; text-transform: none; }
 .invoice-table td { line-height: 1.22; }
+.invoice-table td.num-cell,
 .invoice-table td[style*="text-align: right"],
 .invoice-table th[style*="text-align: right"],
 .invoice-table td.text-right,
 .invoice-table th.text-right {
-    padding-right: 6px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    padding-left: 1px;
+    padding-right: 4px;
 }
 .invoice-table tbody tr td:last-child,
 .invoice-table tr.total-row td:last-child,
 .invoice-table tr.amount-words-row td:last-child {
-    padding-right: 8px;
+    padding-right: 6px;
 }
 .invoice-table tr.filler-row td { height: 18px; }
 .invoice-table tr.tax-filler-row td { height: 270px; vertical-align: bottom; }
 .invoice-table td.tax-summary-anchor { position: relative; overflow: visible; }
 .tax-summary-overlay { position: absolute; right: -1px; bottom: -1px; width: 190mm; z-index: 3; pointer-events: none; }
 .tax-summary-line { display: grid; height: 24px; align-items: center; font-size: 7.5px; line-height: 1; }
-.tax-summary-line.intra { grid-template-columns: 5.5% 30% 8% 4% 4% 8% 7.5% 5.5% 5.5% 5.5% 5.5% 11%; }
-.tax-summary-line.inter { grid-template-columns: 6% 34% 8% 5% 5% 9% 9% 6% 6% 12%; }
+.tax-summary-line.intra { grid-template-columns: 3.5% 23% 6% 3.5% 3.5% 9.5% 10.5% 4% 8% 4% 8% 16%; }
+.tax-summary-line.inter { grid-template-columns: 4% 25% 6% 3.5% 3.5% 11% 13% 5% 13% 16%; }
 .tax-summary-line .tax-summary-label { grid-column: 2; text-align: right; padding-right: 6px; }
 .tax-summary-line.intra .tax-summary-value { grid-column: 12; }
 .tax-summary-line.inter .tax-summary-value { grid-column: 10; }
@@ -849,12 +853,13 @@ textarea {
     text-align: right;
     white-space: nowrap;
     font-weight: 700;
-    padding-right: 8px;
+    padding-right: 6px;
+    font-variant-numeric: tabular-nums;
 }
 .tax-summary-line.emphasized { font-weight: 800; }
 .invoice-table tr.amount-words-row td { border-top: 1px solid #111; font-size: 8px; }
 .invoice-table tr.amount-words-row td.amount-words-total { text-align: right; font-weight: 700; padding-right: 6px; }
-.invoice-table tr.amount-words-row td.tax-summary-value { text-align: right; font-weight: 700; padding-right: 8px; }
+.invoice-table tr.amount-words-row td.tax-summary-value { text-align: right; font-weight: 700; padding-right: 6px; }
 .invoice-table.tax-format-table tbody tr:not(.amount-words-row) td:nth-child(7) { background: #d6e8fb; }
 .invoice-table tr.total-row td { border-top-width: 1px; border-bottom-width: 1px; }
 .terms-container { margin-top: 0; }
