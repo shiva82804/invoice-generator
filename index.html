@@ -1333,6 +1333,7 @@ body.light-mode {
             } catch (e) {}
         })();
     </script>
+    <link rel="stylesheet" href="drive-integration.css">
 </head>
 <body>
     <div class="app-container">
@@ -1360,6 +1361,20 @@ body.light-mode {
                         Reset
                     </button>
                 </div>
+                <div class="drive-status-bar">
+                    <div class="drive-status-info">
+                        <span id="drive-status-dot" class="drive-dot"></span>
+                        <span id="drive-status-label" class="drive-email-text">Checking Drive...</span>
+                    </div>
+                    <div class="drive-status-actions">
+                        <button type="button" id="drive-connect-btn" class="btn btn-primary btn-sm hidden">Connect Drive</button>
+                        <button type="button" id="drive-logout-btn" class="btn btn-secondary btn-sm hidden">Disconnect</button>
+                    </div>
+                </div>
+                <label class="drive-auto-upload-row">
+                    <input type="checkbox" id="drive-auto-upload" checked>
+                        <span>Auto-upload PDF &amp; metadata to Google Drive when downloading</span>
+                </label>
             </header>
 
             <form id="invoice-form" class="form-container">
@@ -1407,6 +1422,24 @@ body.light-mode {
                         <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         Customer (Buyer) Details
                     </h2>
+                    <div class="customer-autofill-box">
+                        <div class="customer-autofill-header">
+                            <span class="customer-autofill-title">Load Existing Customer (Google Drive)</span>
+                        </div>
+                        <div class="customer-autofill-controls">
+                            <select id="drive-customer-select">
+                                <option value="">-- Connect Drive to load customers --</option>
+                            </select>
+                            <button type="button" id="drive-load-customer-btn" class="btn btn-accent btn-sm">Load</button>
+                            <button type="button" id="drive-refresh-customers-btn" class="btn btn-secondary btn-sm" title="Refresh customer folders">&#8635;</button>
+                        </div>
+                        <div class="customer-autofill-options">
+                            <label>
+                                <input type="checkbox" id="autofill-include-items">
+                                <span>Also prefill previous line items</span>
+                            </label>
+                        </div>
+                    </div>
                     <div class="form-grid">
                         <div class="form-group col-span-2">
                             <label for="customer-billing-address">Billing Details * (Name, Designation, Address, Phone)</label>
@@ -1624,6 +1657,13 @@ body.light-mode {
             <div class="preview-toolbar no-print">
                 <span class="preview-mode-tag">A4 Target Format Live Preview</span>
                 <div class="preview-actions">
+                    <button id="open-drive-explorer-btn" class="btn btn-secondary-outline" type="button" title="Browse & Preview Saved Invoices in Google Drive">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/></svg>
+                        Invoices History
+                    </button>
+                    <button id="save-to-drive-btn" class="btn btn-primary" type="button" title="Upload PDF & Metadata to Google Drive">
+                        Save to Drive
+                    </button>
                     <button id="theme-toggle-btn" class="btn btn-secondary-outline theme-toggle-btn" type="button" title="Switch between Day and Night Mode">
                         <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                         <span>Day Mode</span>
@@ -1726,7 +1766,7 @@ body.light-mode {
                         <!-- Right side: Signature area -->
                         <div class="signature-box-main">
                             <div class="signature-area">
-                                <img src="ss sign.jpg" alt="Authorised Signatory" class="signature-image" id="p-signature-graphic">
+                                <img src="ss%20sign.jpg" alt="Authorised Signatory" class="signature-image" id="p-signature-graphic">
                             </div>
                         </div>
                     </div>
@@ -3076,11 +3116,7 @@ body.light-mode {
             }
         }
 
-        // Download PDF using html2pdf.js
-        function downloadPDF(e) {
-            e.preventDefault();
-            
-            const element = document.getElementById('invoice-sheet');
+        function buildPdfExportOptions() {
             const invoiceNumber = document.getElementById("invoice-number").value || "Draft";
             const invType = document.getElementById("invoice-type").value;
             let prefix = "Invoice";
@@ -3089,16 +3125,16 @@ body.light-mode {
             else if (invType === 'bill') prefix = "BillReceipt";
             else if (invType === 'proforma') prefix = "ProformaInvoice";
             else prefix = "TaxInvoice";
-            
-            const opt = {
-                margin:       0, // Zero margin to match exact A4 layout dimensions
-                filename:     `${prefix}_${invoiceNumber.replace(/\//g, '-')}.pdf`,
+
+            return {
+                margin:       0,
+                filename:     `${invoiceNumber.replace(/\//g, '-')}.pdf`,
                 image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { 
-                    scale: 2, 
-                    useCORS: true, 
+                html2canvas:  {
+                    scale: 2,
+                    useCORS: true,
                     letterRendering: true,
-                    scrollY: 0, 
+                    scrollY: 0,
                     scrollX: 0,
                     onclone: (clonedDoc) => {
                         const sheet = clonedDoc.getElementById('invoice-sheet');
@@ -3112,14 +3148,24 @@ body.light-mode {
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
                 pagebreak:    { mode: 'legacy' }
             };
-            
-            // Add small visual loading state
+        }
+
+        async function generatePdfBlob() {
+            const element = document.getElementById('invoice-sheet');
+            const opt = buildPdfExportOptions();
+            const blob = await html2pdf().set(opt).from(element).outputPdf('blob');
+            return { blob, fileName: opt.filename };
+        }
+
+        // Download PDF using html2pdf.js (and auto-upload to Google Drive if connected)
+        function downloadPDF(e) {
+            e.preventDefault();
+
             const btn = document.getElementById("download-pdf-btn");
             const originalHTML = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = `<svg class="spinner" width="16" height="16" viewBox="0 0 50 50" style="animation: rotate 1s linear infinite; margin-right: 8px;"><circle class="path" cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="5" style="stroke-linecap: round; animation: dash 1.5s ease-in-out infinite;"></circle></svg> Generating...`;
-            
-            // CSS keyframes styling injection for spinner if not present
+
             if (!document.getElementById("spinner-styles")) {
                 const style = document.createElement("style");
                 style.id = "spinner-styles";
@@ -3130,8 +3176,24 @@ body.light-mode {
                 document.head.appendChild(style);
             }
 
-            // Run html2pdf
-            html2pdf().set(opt).from(element).save().then(() => {
+            generatePdfBlob().then(async ({ blob, fileName }) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+                if (window.DriveIntegration && window.DriveIntegration.shouldAutoUpload()) {
+                    try {
+                        await window.DriveIntegration.uploadPdfBlobToDrive(blob, fileName);
+                    } catch (uploadErr) {
+                        console.error('Drive upload error:', uploadErr);
+                        window.DriveIntegration.showUploadFailure(uploadErr);
+                    }
+                }
                 btn.disabled = false;
                 btn.innerHTML = originalHTML;
             }).catch(err => {
@@ -3468,6 +3530,73 @@ body.light-mode {
                 console.warn("Storage load failed:", e);
             }
         }
+
+        window.InvoiceApp = {
+            getItems: () => invoiceItems.map(i => ({ ...i })),
+            setItems: (items) => {
+                invoiceItems = Array.isArray(items) && items.length ? items : [];
+                renderItemCards();
+            },
+            getPayments: () => receiptPayments.map(p => ({ ...p })),
+            generatePdfBlob,
+            refresh: () => {
+                saveToLocalStorage();
+                calculateAndUpdateInvoice();
+            }
+        };
     </script>
+
+    <!-- In-App Google Drive Invoices Explorer Modal -->
+    <div id="drive-explorer-modal" class="drive-modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="drive-explorer-heading">
+        <div class="drive-explorer-drawer">
+            <div class="drive-explorer-header">
+                <div>
+                    <h2 id="drive-explorer-heading">Invoices Explorer (Google Drive)</h2>
+                    <p style="font-size:11.5px;color:var(--text-secondary);">Search, preview, download, or load previous customer invoices</p>
+                </div>
+                <button type="button" id="close-drive-explorer-btn" class="btn btn-secondary btn-sm">Close &times;</button>
+            </div>
+            <div class="drive-explorer-filters">
+                <div class="form-group">
+                    <label for="explorer-search-query">Search Text / File Name</label>
+                    <input type="text" id="explorer-search-query" placeholder="Keyword...">
+                </div>
+                <div class="form-group">
+                    <label for="explorer-filter-customer">Customer Name</label>
+                    <input type="text" id="explorer-filter-customer" placeholder="Customer...">
+                </div>
+                <div class="form-group">
+                    <label for="explorer-filter-invno">Invoice No</label>
+                    <input type="text" id="explorer-filter-invno" placeholder="E.g. 01">
+                </div>
+                <div class="form-group">
+                    <label for="explorer-filter-from">From Date</label>
+                    <input type="date" id="explorer-filter-from">
+                </div>
+                <div class="form-group">
+                    <label for="explorer-filter-to">To Date</label>
+                    <input type="date" id="explorer-filter-to">
+                </div>
+                <button type="button" id="explorer-search-btn" class="btn btn-primary">Search</button>
+            </div>
+            <div class="drive-explorer-body">
+                <div class="drive-invoice-list-pane">
+                    <div id="drive-invoice-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+                    <button type="button" id="drive-load-more-btn" class="btn btn-secondary btn-sm hidden" style="margin-top:8px;">Load More</button>
+                </div>
+                <div class="drive-preview-pane">
+                    <div class="drive-preview-pane-header">
+                        <strong id="drive-preview-title">In-App PDF Preview</strong>
+                    </div>
+                    <div id="drive-preview-empty" class="drive-preview-empty">
+                        Select an invoice on the left and click <strong>Preview</strong> to view it directly inside the app.
+                    </div>
+                    <iframe id="drive-preview-frame" class="drive-preview-frame hidden" title="Invoice PDF Preview"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="drive-integration.js"></script>
 </body>
 </html>

@@ -64,7 +64,11 @@
         function initThemeMode() {
             let savedTheme = 'dark';
             if (isStorageAvailable()) {
-                savedTheme = localStorage.getItem('invoice_theme_mode') || 'dark';
+                try {
+                    savedTheme = localStorage.getItem('invoice_theme_mode') || 'dark';
+                } catch (e) {
+                    savedTheme = 'dark';
+                }
             }
             applyThemeMode(savedTheme);
         }
@@ -78,7 +82,11 @@
             
             if (isStorageAvailable()) {
                 try {
-                    localStorage.setItem('invoice_theme_mode', isLight ? 'light' : 'dark');
+                    try {
+                        localStorage.setItem('invoice_theme_mode', isLight ? 'light' : 'dark');
+                    } catch (e) {
+                        console.warn('Theme preference could not be saved:', e);
+                    }
                 } catch (e) {
                     console.warn('Theme save failed:', e);
                 }
@@ -1350,7 +1358,7 @@
             
             const opt = {
                 margin:       0, // Zero margin to match exact A4 layout dimensions
-                filename:     `${prefix}_${invoiceNumber.replace(/\//g, '-')}.pdf`,
+                filename:     `${invoiceNumber.replace(/\//g, '-')}.pdf`,
                 image:        { type: 'jpeg', quality: 0.98 },
                 html2canvas:  { 
                     scale: 2, 
