@@ -4,7 +4,7 @@ const { Readable } = require('stream');
 const { google } = require('googleapis');
 const pdfParse = require('pdf-parse');
 
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const PDF_MIME = 'application/pdf';
 const JSON_MIME = 'application/json';
@@ -437,25 +437,31 @@ async function searchInvoices(
   { query = '', customerName = '', invoiceNumber = '', dateFrom = '', dateTo = '', pageToken = '', pageSize = 25 } = {}
 ) {
   const { rootFolder, folders } = await listCustomerFolders(drive);
-  if (folders.length === 0) {
+  const customerNeedle = customerName.trim().toLowerCase();
+  const targetFolders = customerNeedle
+    ? folders.filter((f) => f.name.toLowerCase().includes(customerNeedle))
+    : folders;
+
+  // New invoices live in Invoices/<Customer>/, while older versions of the
+  // app stored PDFs directly in the root Invoices folder. Include both layouts
+  // so connecting Drive does not hide the user's existing invoice history.
+  const parentClauses = targetFolders.map((f) => `'${escapeDriveQuery(f.id)}' in parents`);
+  const rootParent = `'${escapeDriveQuery(rootFolder.id)}' in parents`;
+  if (customerNeedle) {
+    const customerEsc = escapeDriveQuery(customerName.trim());
+    parentClauses.push(
+      `(${rootParent} and (name contains '${customerEsc}' or fullText contains '${customerEsc}'))`
+    );
+  } else {
+    parentClauses.push(rootParent);
+  }
+
+  if (parentClauses.length === 0) {
     return { rootFolder, files: [], nextPageToken: null };
   }
 
-  let targetFolders = folders;
-  if (customerName) {
-    const needle = customerName.trim().toLowerCase();
-    targetFolders = folders.filter((f) => f.name.toLowerCase().includes(needle));
-    if (targetFolders.length === 0) {
-      return { rootFolder, files: [], nextPageToken: null };
-    }
-  }
-
-  const parentClause = targetFolders
-    .map((f) => `'${escapeDriveQuery(f.id)}' in parents`)
-    .join(' or ');
-
   const clauses = [
-    `(${parentClause})`,
+    `(${parentClauses.join(' or ')})`,
     `mimeType = '${PDF_MIME}'`,
     'trashed = false',
   ];
