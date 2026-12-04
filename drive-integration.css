@@ -1,0 +1,355 @@
+/* Google Drive Integration, Explorer Drawer & Customer Autofill Styles */
+.drive-status-bar {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+[data-theme="light"] .drive-status-bar {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.drive-status-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    min-width: 0;
+}
+
+.drive-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #64748b;
+}
+
+.drive-dot.connected {
+    background: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+}
+
+.drive-dot.disconnected {
+    background: #f59e0b;
+}
+
+.drive-dot.offline {
+    background: #ef4444;
+}
+
+.drive-email-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 195px;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.drive-status-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.drive-auto-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.drive-auto-upload-row input {
+    width: auto;
+    cursor: pointer;
+}
+
+/* Repeat Customer Autofill Box */
+.customer-autofill-box {
+    background: rgba(0, 188, 212, 0.06);
+    border: 1px solid rgba(0, 188, 212, 0.25);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+}
+
+[data-theme="light"] .customer-autofill-box {
+    background: #ecfeff;
+    border-color: #67e8f9;
+}
+
+.customer-autofill-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.customer-autofill-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.customer-autofill-controls {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+    align-items: center;
+}
+
+.customer-autofill-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+}
+
+.customer-autofill-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    margin: 0;
+}
+
+.customer-autofill-options input[type="checkbox"] {
+    width: auto;
+    cursor: pointer;
+}
+
+/* Toast Notification */
+.drive-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    max-width: 420px;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    box-shadow: 0 20px 35px rgba(0, 0, 0, 0.45);
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: driveSlideUp 0.2s ease-out;
+}
+
+[data-theme="light"] .drive-toast {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+    box-shadow: 0 15px 30px rgba(15, 23, 42, 0.16);
+}
+
+.drive-toast.success {
+    border-left: 4px solid #22c55e;
+}
+
+.drive-toast.error {
+    border-left: 4px solid #ef4444;
+}
+
+.drive-toast.info {
+    border-left: 4px solid var(--accent);
+}
+
+@keyframes driveSlideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Invoices Explorer Modal / Drawer */
+.drive-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: flex-end;
+}
+
+.drive-modal-backdrop.hidden {
+    display: none !important;
+}
+
+.drive-explorer-drawer {
+    width: min(1050px, 96vw);
+    height: 100vh;
+    background: #0b1120;
+    color: var(--text-primary);
+    border-left: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: -15px 0 40px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .drive-explorer-drawer {
+    background: #f8fafc;
+    border-left-color: #cbd5e1;
+}
+
+.drive-explorer-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.drive-explorer-header h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.drive-explorer-filters {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 0.9fr 0.9fr 0.9fr auto;
+    gap: 8px;
+    align-items: end;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+@media (max-width: 860px) {
+    .drive-explorer-filters {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.drive-explorer-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .drive-explorer-body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+    }
+}
+
+.drive-invoice-list-pane {
+    border-right: 1px solid var(--border-color);
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.drive-invoice-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: var(--transition-smooth);
+}
+
+[data-theme="light"] .drive-invoice-card {
+    background: #ffffff;
+    border-color: #cbd5e1;
+}
+
+.drive-invoice-card.active,
+.drive-invoice-card:hover {
+    border-color: var(--accent);
+}
+
+.drive-invoice-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.drive-invoice-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.drive-invoice-meta {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.drive-invoice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.drive-preview-pane {
+    display: flex;
+    flex-direction: column;
+    background: #0f172a;
+    overflow: hidden;
+}
+
+[data-theme="light"] .drive-preview-pane {
+    background: #e2e8f0;
+}
+
+.drive-preview-pane-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.drive-preview-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    flex: 1;
+    background: #ffffff;
+}
+
+.drive-preview-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
