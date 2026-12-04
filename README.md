@@ -54,6 +54,8 @@ The server binds to `127.0.0.1` by default. Keep the service-account mode on a t
 3. Share your target `Invoices` folder (or Shared Drive) in Google Drive with the Service Account's `client_email` as **Editor**.
 4. Set `GOOGLE_AUTH_MODE=service_account`, `GOOGLE_SERVICE_ACCOUNT_KEY_PATH=./service-account.json`, and `GOOGLE_DRIVE_ROOT_FOLDER_ID=<your-folder-id>` in `.env`.
 
+Service accounts cannot create files in a regular user's **My Drive** because they do not have storage quota. Use a Shared Drive for the target folder, or configure Google Workspace domain-wide delegation and set `GOOGLE_IMPERSONATE_USER_EMAIL=<user@your-company.com>` so uploads use that user's My Drive quota. For personal Google accounts, use OAuth2 mode instead.
+
 ---
 
 ## Local Setup & Running

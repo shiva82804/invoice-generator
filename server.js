@@ -102,6 +102,40 @@ function clearCookie(res, name) {
   res.append('Set-Cookie', `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
+// Keep OAuth state self-contained so a callback still works if the browser
+// switches between localhost and 127.0.0.1 during the redirect.
+function createOAuthState() {
+  const payload = Buffer.from(JSON.stringify({
+    nonce: crypto.randomBytes(16).toString('hex'),
+    expiresAt: Date.now() + 10 * 60 * 1000,
+  })).toString('base64url');
+  const signature = crypto.createHmac('sha256', getSessionKey()).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+function verifyOAuthState(state) {
+  if (!state || typeof state !== 'string') return false;
+  const separator = state.lastIndexOf('.');
+  if (separator <= 0) return false;
+  const payload = state.slice(0, separator);
+  const signature = state.slice(separator + 1);
+  const expected = crypto.createHmac('sha256', getSessionKey()).update(payload).digest('base64url');
+  const actualBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (
+    actualBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(actualBuffer, expectedBuffer)
+  ) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return Boolean(parsed.nonce && Number(parsed.expiresAt) > Date.now());
+  } catch {
+    return false;
+  }
+}
+
 function getAuthConfigStatus() {
   const authMode = (process.env.GOOGLE_AUTH_MODE || 'oauth2').toLowerCase();
   if (authMode === 'service_account') {
@@ -126,8 +160,18 @@ function getAuthConfigStatus() {
   }
 
   const missing = [];
-  if (!process.env.GOOGLE_CLIENT_ID) missing.push('GOOGLE_CLIENT_ID');
-  if (!process.env.GOOGLE_CLIENT_SECRET) missing.push('GOOGLE_CLIENT_SECRET');
+  if (
+    !process.env.GOOGLE_CLIENT_ID ||
+    /^your-google-client-id/i.test(process.env.GOOGLE_CLIENT_ID)
+  ) {
+    missing.push('GOOGLE_CLIENT_ID');
+  }
+  if (
+    !process.env.GOOGLE_CLIENT_SECRET ||
+    /^your-google-client-secret/i.test(process.env.GOOGLE_CLIENT_SECRET)
+  ) {
+    missing.push('GOOGLE_CLIENT_SECRET');
+  }
   return {
     authMode: 'oauth2',
     configured: missing.length === 0,
@@ -186,7 +230,7 @@ app.get('/api/auth/login', (req, res) => {
     });
   }
 
-  const state = crypto.randomBytes(16).toString('hex');
+  const state = createOAuthState();
   setCookie(res, OAUTH_STATE_COOKIE, state, 600);
   const authUrl = getOAuthAuthUrl(state);
   res.redirect(authUrl);
@@ -200,7 +244,8 @@ app.get('/api/auth/callback', async (req, res) => {
     }
 
     const cookies = parseCookies(req);
-    if (!state || cookies[OAUTH_STATE_COOKIE] !== state) {
+    const cookieMatches = cookies[OAUTH_STATE_COOKIE] === state;
+    if (!verifyOAuthState(String(state || '')) && !cookieMatches) {
       return res.status(400).send('Invalid OAuth state parameter. Please try connecting again.');
     }
     clearCookie(res, OAUTH_STATE_COOKIE);
@@ -246,7 +291,14 @@ app.post('/api/drive/invoices', upload.single('pdf'), async (req, res) => {
 
     let invoicePayload = {};
     if (req.body?.payload) {
-      invoicePayload = JSON.parse(req.body.payload);
+      try {
+        invoicePayload = JSON.parse(req.body.payload);
+      } catch {
+        return res.status(400).json({ error: 'The invoice payload must be valid JSON.' });
+      }
+      if (!invoicePayload || typeof invoicePayload !== 'object' || Array.isArray(invoicePayload)) {
+        return res.status(400).json({ error: 'The invoice payload must be a JSON object.' });
+      }
     }
 
     const { drive } = req.driveContext;
@@ -260,14 +312,18 @@ app.post('/api/drive/invoices', upload.single('pdf'), async (req, res) => {
     res.json({
       ok: true,
       rootFolder: result.rootFolder,
-      customerFolder: result.customerFolder,
       pdfFile: result.pdfFile,
-      jsonFile: result.jsonFile,
     });
   } catch (err) {
     console.error('Upload invoice error:', err);
+    const message = String(err?.message || '');
+    const quotaError =
+      /Service Accounts do not have storage quota/i.test(message) ||
+      /storage quota/i.test(String(err?.response?.data?.error?.message || ''));
     res.status(err.statusCode || 500).json({
-      error: err.message || 'Failed to upload invoice to Google Drive.',
+      error: quotaError
+        ? 'Google Drive upload is blocked because this service account cannot create files in My Drive. Use a Shared Drive folder, configure GOOGLE_IMPERSONATE_USER_EMAIL with Google Workspace domain-wide delegation, or switch GOOGLE_AUTH_MODE to oauth2.'
+        : err.message || 'Failed to upload invoice to Google Drive.',
     });
   }
 });

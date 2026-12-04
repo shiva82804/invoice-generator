@@ -383,7 +383,7 @@
 
         showToast(
             'Saved to Google Drive',
-            `Uploaded ${data.pdfFile?.name || fileName} into Invoices / ${data.customerFolder?.name || payload.customer.name}.`,
+            `Uploaded ${data.pdfFile?.name || fileName} directly into the Invoices folder.`,
             'success',
             data.pdfFile?.webViewLink || '',
             'Open in Google Drive'

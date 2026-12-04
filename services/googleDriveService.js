@@ -11,7 +11,7 @@ const JSON_MIME = 'application/json';
 const APP_TAG = 'gst-invoice-pro';
 
 const FILE_FIELDS =
-  'id, name, mimeType, createdTime, modifiedTime, webViewLink, webContentLink, parents, properties, appProperties, size';
+  'id, name, mimeType, createdTime, modifiedTime, webViewLink, webContentLink, parents, properties, appProperties, description, size';
 const LIST_FIELDS = `nextPageToken, files(${FILE_FIELDS})`;
 
 /**
@@ -103,7 +103,12 @@ function createOAuth2Client() {
     process.env.GOOGLE_REDIRECT_URI ||
     `${process.env.APP_BASE_URL || 'http://localhost:3000'}/api/auth/callback`;
 
-  if (!clientId || !clientSecret) {
+  if (
+    !clientId ||
+    !clientSecret ||
+    /^your-google-client-id/i.test(clientId) ||
+    /^your-google-client-secret/i.test(clientSecret)
+  ) {
     throw new Error(
       'Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET in environment variables.'
     );
@@ -164,13 +169,22 @@ function getDriveClient(oauthTokens = null) {
       );
     }
 
-    const auth = new google.auth.GoogleAuth({
-      credentials,
-      scopes: [DRIVE_SCOPE],
-    });
+    const impersonatedUser = (process.env.GOOGLE_IMPERSONATE_USER_EMAIL || '').trim();
+    const auth = impersonatedUser
+      ? new google.auth.JWT({
+          email: credentials.client_email,
+          key: credentials.private_key,
+          scopes: [DRIVE_SCOPE],
+          subject: impersonatedUser,
+        })
+      : new google.auth.GoogleAuth({
+          credentials,
+          scopes: [DRIVE_SCOPE],
+        });
     return {
       drive: google.drive({ version: 'v3', auth }),
       authMode: 'service_account',
+      impersonatedUser: impersonatedUser || null,
       oauth2Client: null,
     };
   }
@@ -294,7 +308,7 @@ async function ensureRootInvoicesFolder(drive) {
  */
 async function upsertFileInFolder(
   drive,
-  { folderId, fileName, mimeType, buffer, properties = {}, appProperties = {} }
+  { folderId, fileName, mimeType, buffer, properties = {}, appProperties = {}, description = '' }
 ) {
   const safeName = sanitizeDriveName(fileName, 'document');
   const q = [
@@ -318,6 +332,7 @@ async function upsertFileInFolder(
           name: safeName,
           properties,
           appProperties,
+          description,
         },
         media,
         fields: FILE_FIELDS,
@@ -334,6 +349,7 @@ async function upsertFileInFolder(
         parents: [folderId],
         properties,
         appProperties,
+        description,
       },
       media,
       fields: FILE_FIELDS,
@@ -344,7 +360,7 @@ async function upsertFileInFolder(
 }
 
 /**
- * Uploads an invoice PDF and a companion structured JSON file into Invoices/<Customer_Name>/.
+ * Uploads one invoice PDF directly into the root Invoices folder.
  */
 async function uploadInvoiceBundle(drive, { pdfBuffer, pdfFileName, invoicePayload }) {
   const rootFolder = await ensureRootInvoicesFolder(drive);
@@ -352,7 +368,6 @@ async function uploadInvoiceBundle(drive, { pdfBuffer, pdfFileName, invoicePaylo
     invoicePayload?.customer?.name || 'Walk-in Customer',
     'Walk-in Customer'
   );
-  const customerFolder = await ensureFolder(drive, customerName, rootFolder.id);
 
   const invoiceNumber = String(invoicePayload?.invoice?.number || 'Draft').trim();
   const invoiceDate = String(invoicePayload?.invoice?.date || '').trim();
@@ -364,6 +379,7 @@ async function uploadInvoiceBundle(drive, { pdfBuffer, pdfFileName, invoicePaylo
   const sharedMeta = buildDriveProperties({
     appRoot: APP_TAG,
     customerName,
+    customerBillingAddress: invoicePayload?.customer?.billingAddress || '',
     customerEmail,
     customerPhone,
     invoiceNumber,
@@ -372,41 +388,30 @@ async function uploadInvoiceBundle(drive, { pdfBuffer, pdfFileName, invoicePaylo
     invoiceType,
   });
 
-  const finalPdfName = pdfFileName.toLowerCase().endsWith('.pdf')
-    ? pdfFileName
-    : `${pdfFileName}.pdf`;
+  const requestedNumber = String(invoicePayload?.invoice?.number || '').trim();
+  const finalPdfName = requestedNumber
+    ? `${sanitizeDriveName(requestedNumber, 'Invoice')}.pdf`
+    : (String(pdfFileName || 'Invoice').toLowerCase().endsWith('.pdf')
+      ? String(pdfFileName || 'Invoice')
+      : `${String(pdfFileName || 'Invoice')}.pdf`);
+  const descriptionPayload = JSON.stringify({ schemaVersion: 1, ...invoicePayload });
+  const driveDescription = Buffer.byteLength(descriptionPayload, 'utf8') <= 24000
+    ? `GST_INVOICE_DATA:${descriptionPayload}`
+    : '';
 
   const pdfFile = await upsertFileInFolder(drive, {
-    folderId: customerFolder.id,
+    folderId: rootFolder.id,
     fileName: finalPdfName,
     mimeType: PDF_MIME,
     buffer: pdfBuffer,
     properties: { ...sharedMeta, docKind: 'invoice_pdf' },
     appProperties: { ...sharedMeta, docKind: 'invoice_pdf' },
-  });
-
-  const baseName = finalPdfName.replace(/\.pdf$/i, '');
-  const companionPayload = {
-    schemaVersion: 1,
-    savedAt: new Date().toISOString(),
-    drivePdfFileId: pdfFile.id,
-    ...invoicePayload,
-  };
-
-  const jsonFile = await upsertFileInFolder(drive, {
-    folderId: customerFolder.id,
-    fileName: `${baseName}.json`,
-    mimeType: JSON_MIME,
-    buffer: Buffer.from(JSON.stringify(companionPayload, null, 2), 'utf8'),
-    properties: { ...sharedMeta, docKind: 'invoice_data', linkedPdfId: pdfFile.id },
-    appProperties: { ...sharedMeta, docKind: 'invoice_data', linkedPdfId: pdfFile.id },
+    description: driveDescription,
   });
 
   return {
     rootFolder,
-    customerFolder,
     pdfFile,
-    jsonFile,
   };
 }
 
@@ -425,6 +430,34 @@ async function listCustomerFolders(drive) {
     orderBy: 'name asc',
     pageSize: 100,
   });
+
+  // Current invoices are stored directly in the root folder. Expose customer
+  // names from root PDFs as selectable entries so the
+  // existing autofill UI can load customer data even when there is no
+  // per-customer Drive folder.
+  const rootFiles = await listAllFiles(
+    drive,
+    [`'${escapeDriveQuery(rootFolder.id)}' in parents`, `mimeType = '${PDF_MIME}'`, 'trashed = false'].join(' and '),
+    { orderBy: 'modifiedTime desc', pageSize: 100 }
+  );
+  const knownNames = new Set(folders.map((folder) => folder.name.trim().toLowerCase()));
+  for (const file of rootFiles) {
+    const props = { ...(file.properties || {}), ...(file.appProperties || {}) };
+    let customerName = String(props.customerName || '').trim();
+    const description = String(file.description || '');
+    if (description.startsWith('GST_INVOICE_DATA:')) {
+      try {
+        const stored = JSON.parse(description.slice('GST_INVOICE_DATA:'.length));
+        customerName = String(stored?.customer?.name || customerName).trim();
+      } catch {
+        // The Drive properties still provide a customer name for older files.
+      }
+    }
+    const key = customerName.toLowerCase();
+    if (!key || knownNames.has(key)) continue;
+    knownNames.add(key);
+    folders.push({ id: rootFolder.id, name: customerName, virtual: true });
+  }
 
   return { rootFolder, folders };
 }
@@ -562,31 +595,58 @@ function parseLegacyInvoicePdfText(text, fallbackCustomerName = '') {
   const joined = lines.join('\n');
   const invNoMatch = joined.match(/(?:Invoice\s*No|Receipt\s*No|Bill\s*No|Proforma\s*No)\s*[:\-]?\s*([A-Za-z0-9\/\-_]+)/i);
 
-  let billingAddress = '';
-  const billingIdx = lines.findIndex((l) => /BILLING ADDRESS|RECEIVED WITH THANKS FROM/i.test(l));
-  if (billingIdx !== -1) {
-    const slice = [];
-    for (let i = billingIdx + 1; i < Math.min(lines.length, billingIdx + 8); i++) {
-      if (/SHIPPING ADDRESS|PAYMENT & ORDER|Sr\.?\s*No|SL\.?\s*NO/i.test(lines[i])) break;
-      slice.push(lines[i]);
+  const sectionLines = (patterns, stopPatterns) => {
+    const start = lines.findIndex((line) => patterns.test(line));
+    if (start === -1) return [];
+    const heading = lines[start];
+    const headingMatch = heading.match(patterns);
+    const headingRemainder = headingMatch
+      ? heading.slice(headingMatch.index + headingMatch[0].length).replace(/^\s*[:\-]?\s*/, '').trim()
+      : '';
+    const result = headingRemainder ? [headingRemainder] : [];
+    for (let i = start + 1; i < lines.length; i++) {
+      if (stopPatterns.test(lines[i])) break;
+      result.push(lines[i]);
     }
-    billingAddress = slice.join('\n');
-  } else if (fallbackCustomerName) {
-    billingAddress = fallbackCustomerName;
-  }
+    return result;
+  };
+
+  let billingLines = sectionLines(
+    /BILLING ADDRESS|RECEIVED WITH THANKS FROM/i,
+    /SHIPPING ADDRESS|PAYMENT & ORDER|Sr\.?\s*No|SL\.?\s*NO|ITEM DESCRIPTION/i
+  );
+  let shippingLines = sectionLines(
+    /SHIPPING ADDRESS/i,
+    /PAYMENT & ORDER|Sr\.?\s*No|SL\.?\s*NO|ITEM DESCRIPTION/i
+  );
+
+  if (billingLines.length === 0 && fallbackCustomerName) billingLines = [fallbackCustomerName];
+  const billingAddress = billingLines.join('\n');
+  const shippingAddress = shippingLines.join('\n');
 
   // Supplier details appear first in invoices; extract customer fields from the buyer block only.
   const customerText = billingAddress || '';
   const gstMatch = customerText.match(/\b([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/i);
   const phoneMatch = customerText.match(/(?:Mobile|Ph\.?\s*No|Phone|Mob)\s*[:\-]?\s*(\+?\d[\d\s\-]{8,14}\d)/i);
   const emailMatch = customerText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  const firstCustomerLine = billingLines
+    .map((line) => line.replace(/\s*\(\s*name\s*\)\s*/ig, '').trim())
+    .find((line) => line && !/^(?:name|address|adress)\s*[:\-]?$/i.test(line)) || '';
+  const normalizedBillingAddress = billingLines
+    .map((line, index) => {
+      let value = line.replace(/\s*\(\s*name\s*\)\s*/ig, '').trim();
+      if (index > 0) value = value.replace(/^adress\s*[:\-]\s*/i, 'Address: ');
+      return value;
+    })
+    .filter(Boolean)
+    .join('\n');
 
   return {
     source: 'pdf_fallback',
     customer: {
-      name: fallbackCustomerName || (billingAddress.split('\n')[0] || ''),
-      billingAddress,
-      shippingAddress: '',
+      name: fallbackCustomerName || firstCustomerLine.replace(/^(?:name)\s*[:\-]\s*/i, ''),
+      billingAddress: normalizedBillingAddress,
+      shippingAddress,
       gstin: gstMatch ? gstMatch[1].toUpperCase() : '',
       phone: phoneMatch ? phoneMatch[1].trim() : '',
       email: emailMatch ? emailMatch[0].trim() : '',
@@ -601,17 +661,50 @@ function parseLegacyInvoicePdfText(text, fallbackCustomerName = '') {
 }
 
 /**
- * Fetches the latest invoice data for a customer folder (companion JSON first, legacy PDF text extraction fallback).
+ * Fetches the latest invoice data from a Drive folder. Companion JSON is used
+ * when available; PDF text plus Drive metadata is used for PDF-only invoices.
  */
 async function getCustomerAutofillData(drive, customerFolderId, customerName = '') {
   const q = [`'${escapeDriveQuery(customerFolderId)}' in parents`, 'trashed = false'].join(' and ');
-  const files = await listAllFiles(drive, q, {
+  const folderFiles = await listAllFiles(drive, q, {
     orderBy: 'modifiedTime desc',
     pageSize: 50,
     singlePage: true,
   });
 
-  const jsonFiles = files.filter(
+  const rootFolder = await ensureRootInvoicesFolder(drive);
+  const requestedCustomer = String(customerName || '').trim().toLowerCase();
+  const belongsToCustomer = (file) => {
+    const props = { ...(file.properties || {}), ...(file.appProperties || {}) };
+    const storedName = String(props.customerName || '').trim().toLowerCase();
+    if (storedName === requestedCustomer) return true;
+    if (storedName.length >= 119 && requestedCustomer.startsWith(storedName)) return true;
+    const description = String(file.description || '');
+    if (!description.startsWith('GST_INVOICE_DATA:')) return false;
+    try {
+      const stored = JSON.parse(description.slice('GST_INVOICE_DATA:'.length));
+      return String(stored?.customer?.name || '').trim().toLowerCase() === requestedCustomer;
+    } catch {
+      return false;
+    }
+  };
+
+  let scopedFiles = folderFiles;
+  if (customerFolderId === rootFolder.id) {
+    // Root-level invoices share one parent, so only load files for this customer.
+    scopedFiles = requestedCustomer ? folderFiles.filter(belongsToCustomer) : folderFiles;
+  } else {
+    const rootFiles = await listAllFiles(
+      drive,
+      [`'${escapeDriveQuery(rootFolder.id)}' in parents`, `mimeType = '${PDF_MIME}'`, 'trashed = false'].join(' and '),
+      { orderBy: 'modifiedTime desc', pageSize: 100 }
+    );
+    scopedFiles = [...folderFiles, ...(requestedCustomer ? rootFiles.filter(belongsToCustomer) : rootFiles)].sort(
+      (a, b) => new Date(b.modifiedTime || 0).getTime() - new Date(a.modifiedTime || 0).getTime()
+    );
+  }
+
+  const jsonFiles = scopedFiles.filter(
     (f) => f.mimeType === JSON_MIME || f.name.toLowerCase().endsWith('.json')
   );
 
@@ -626,21 +719,73 @@ async function getCustomerAutofillData(drive, customerFolderId, customerName = '
     };
   }
 
-  const pdfFiles = files.filter(
+  const pdfFiles = scopedFiles.filter(
     (f) => f.mimeType === PDF_MIME || f.name.toLowerCase().endsWith('.pdf')
   );
 
   if (pdfFiles.length > 0) {
     const latestPdf = pdfFiles[0];
+    const description = String(latestPdf.description || '');
+    if (description.startsWith('GST_INVOICE_DATA:')) {
+      try {
+        const stored = JSON.parse(description.slice('GST_INVOICE_DATA:'.length));
+        if (stored?.customer && stored?.invoice) {
+          return {
+            source: 'drive_description',
+            sourceFile: latestPdf,
+            data: stored,
+          };
+        }
+      } catch {
+        // Fall through to PDF text extraction for older or malformed metadata.
+      }
+    }
     const { buffer } = await downloadFileBuffer(drive, latestPdf.id);
     const pdfData = await pdfParse(buffer);
     const parsed = parseLegacyInvoicePdfText(pdfData.text, customerName);
     const props = { ...(latestPdf.properties || {}), ...(latestPdf.appProperties || {}) };
+    if (props.customerName) {
+      parsed.customer.name = props.customerName;
+    }
+    if (props.customerBillingAddress) {
+      const firstBillingLine = String(parsed.customer.billingAddress || '')
+        .split(/\r?\n/)[0]
+        .trim();
+      if (
+        !firstBillingLine ||
+        /^(unknown customer|walk-in customer)$/i.test(firstBillingLine)
+      ) {
+        parsed.customer.billingAddress = props.customerBillingAddress;
+      }
+    } else if (props.customerName) {
+      const billingLines = String(parsed.customer.billingAddress || '').split(/\r?\n/);
+      if (/^(unknown customer|walk-in customer)$/i.test(String(billingLines[0] || '').trim())) {
+        billingLines[0] = props.customerName;
+        parsed.customer.billingAddress = billingLines.filter(Boolean).join('\n');
+      }
+    }
     if (props.customerEmail && !parsed.customer.email) {
       parsed.customer.email = props.customerEmail;
     }
     if (props.customerPhone && !parsed.customer.phone) {
       parsed.customer.phone = props.customerPhone;
+    }
+    if (props.invoiceNumber) {
+      parsed.invoice.number = props.invoiceNumber;
+    }
+    if (props.invoiceDate) {
+      parsed.invoice.date = props.invoiceDate;
+    }
+    if (props.invoiceType) {
+      parsed.invoice.type = props.invoiceType;
+    }
+    if (props.totalAmount) {
+      parsed.totals = {
+        totalAmount: Number(props.totalAmount) || 0,
+        totalDealVal: Number(props.totalAmount) || 0,
+        totalReceived: 0,
+        balanceDue: Number(props.totalAmount) || 0,
+      };
     }
     return {
       source: 'pdf_fallback',
