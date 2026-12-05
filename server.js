@@ -14,6 +14,7 @@ const {
   searchInvoices,
   downloadFileBuffer,
   getCustomerAutofillData,
+  getInvoiceDataByFileId,
 } = require('./services/googleDriveService');
 
 const app = express();
@@ -349,6 +350,19 @@ app.get('/api/drive/invoices', async (req, res) => {
     console.error('List invoices error:', err);
     res.status(err.statusCode || 500).json({
       error: err.message || 'Failed to list invoices from Google Drive.',
+    });
+  }
+});
+
+app.get('/api/drive/invoices/:fileId/data', async (req, res) => {
+  try {
+    const { drive } = req.driveContext;
+    const data = await getInvoiceDataByFileId(drive, req.params.fileId);
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    console.error('Fetch invoice data error:', err);
+    res.status(err.statusCode || 500).json({
+      error: err.message || 'Failed to retrieve customer data from this invoice.',
     });
   }
 });

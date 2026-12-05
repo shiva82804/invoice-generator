@@ -169,26 +169,49 @@
         if (!data) return;
 
         const cust = data.customer || {};
-        if ($('customer-billing-address') && cust.billingAddress) {
-            $('customer-billing-address').value = cust.billingAddress;
+        const cleanCustomerValue = (value) => String(value || '').replace(/,/g, '').trim();
+        const customerName = cleanCustomerValue(cust.name);
+        const customerPhone = cleanCustomerValue(cust.phone);
+        const customerEmail = cleanCustomerValue(cust.email);
+        const billingAddress = cleanCustomerValue(cust.billingAddress);
+        const billingLines = billingAddress ? billingAddress.split(/\r?\n/) : [];
+        if (customerName && !billingLines.some((line) => line.trim().toLowerCase() === customerName.toLowerCase())) {
+            billingLines.unshift(customerName);
+        }
+        if (customerPhone && !billingLines.some((line) => /(?:phone|mobile|mob|ph\.?\s*no)\s*[:\-]?/i.test(line))) {
+            billingLines.push(`Phone: ${customerPhone}`);
+        }
+        if (customerEmail && !billingLines.some((line) => /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(line))) {
+            billingLines.push(`Email: ${customerEmail}`);
+        }
+        if ($('customer-billing-address') && billingLines.length) {
+            $('customer-billing-address').value = billingLines.join('\n');
         }
         if ($('customer-shipping-address')) {
-            $('customer-shipping-address').value = cust.shippingAddress || '';
+            $('customer-shipping-address').value = cleanCustomerValue(cust.shippingAddress);
         }
         if ($('customer-gstin')) {
             $('customer-gstin').value = cust.gstin && cust.gstin !== 'URP' ? cust.gstin : '';
         }
 
-        if (cust.state && $('customer-state')) {
-            $('customer-state').value = cust.state;
+        const gstinStateCode = String(cust.gstin || '').match(/^(\d{2})/)?.[1] || '';
+        const stateCode = String(cust.stateCode || gstinStateCode);
+        if ((cust.state || stateCode) && $('customer-state')) {
+            if (cust.state) $('customer-state').value = cust.state;
             const opt = $('customer-state').options[$('customer-state').selectedIndex];
             if (opt && opt.dataset.code && $('customer-state-code')) {
                 $('customer-state-code').value = opt.dataset.code;
-            } else if (cust.stateCode && $('customer-state-code')) {
-                $('customer-state-code').value = cust.stateCode;
+            } else if (stateCode && $('customer-state-code')) {
+                $('customer-state-code').value = stateCode;
+            }
+            if (!cust.state && stateCode) {
+                const matchingOption = Array.from($('customer-state').options).find(
+                    (option) => option.dataset.code === stateCode
+                );
+                if (matchingOption) $('customer-state').value = matchingOption.value;
             }
             if ($('place-of-supply')) {
-                $('place-of-supply').value = data.invoice?.placeOfSupply || cust.state;
+                $('place-of-supply').value = data.invoice?.placeOfSupply || cust.state || $('customer-state').value;
             }
         }
 
@@ -340,13 +363,15 @@
 
             applyInvoiceDataToForm(json.data, includeItems);
             const sourceLabel =
-                json.source === 'companion_json'
-                    ? 'Structured JSON metadata'
-                    : 'Legacy PDF text extraction';
+                json.source === 'companion_json' || json.source === 'drive_description'
+                    ? 'Structured invoice metadata'
+                    : json.source === 'pdf_no_text'
+                        ? 'PDF metadata (this scan has no readable text)'
+                        : 'PDF text extraction';
             showToast(
                 'Customer Details Loaded',
-                `Prefilled ${customerName} (${sourceLabel}). All fields remain editable.`,
-                'success'
+                `Prefilled ${customerName} (${sourceLabel}). All fields remain editable.${json.source === 'pdf_no_text' ? ' OCR is not configured, so only saved Drive metadata was available.' : ''}`,
+                json.source === 'pdf_no_text' ? 'info' : 'success'
             );
         } catch (err) {
             showToast('Autofill Failed', err.message, 'error');
@@ -473,7 +498,7 @@
                     <button type="button" class="btn btn-primary btn-sm explorer-preview-btn">Preview</button>
                     <a href="/api/drive/files/${encodeURIComponent(file.id)}/content?download=1" class="btn btn-secondary btn-sm" style="text-decoration:none;">Download</a>
                     ${file.webViewLink ? `<a href="${escapeHtml(file.webViewLink)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary-outline btn-sm" style="text-decoration:none;">Drive</a>` : ''}
-                    ${file.parents?.[0] ? `<button type="button" class="btn btn-accent btn-sm explorer-autofill-btn">Load Customer</button>` : ''}
+                    <button type="button" class="btn btn-accent btn-sm explorer-autofill-btn">Load Invoice Details</button>
                 </div>
             `;
 
@@ -486,14 +511,22 @@
                 autofillBtn.addEventListener('click', async () => {
                     try {
                         const res = await fetch(
-                            `/api/drive/customers/${encodeURIComponent(file.parents[0])}/latest?name=${encodeURIComponent(custName)}`,
+                            `/api/drive/invoices/${encodeURIComponent(file.id)}/data`,
                             { credentials: 'same-origin' }
                         );
                         const json = await res.json();
                         if (res.ok && json.data) {
                             applyInvoiceDataToForm(json.data, true);
                             closeExplorerModal();
-                            showToast('Loaded into Form', `Loaded ${custName}'s latest invoice data.`, 'success');
+                            showToast(
+                                'Loaded into Form',
+                                json.source === 'pdf_no_text'
+                                    ? 'Customer metadata was loaded, but this PDF has no readable text. Scanned PDF OCR is not configured.'
+                                    : `Loaded customer details from ${file.name}. Review the fields before saving.`,
+                                json.source === 'pdf_no_text' ? 'info' : 'success'
+                            );
+                        } else {
+                            throw new Error(json.error || 'Could not retrieve data from this invoice.');
                         }
                     } catch (err) {
                         showToast('Load Failed', err.message, 'error');
