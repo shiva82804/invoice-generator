@@ -605,19 +605,26 @@ function parseLegacyInvoicePdfText(text, fallbackCustomerName = '') {
       : '';
     const result = headingRemainder ? [headingRemainder] : [];
     for (let i = start + 1; i < lines.length; i++) {
-      if (stopPatterns.test(lines[i])) break;
+      const line = lines[i].replace(/\s+/g, ' ').trim();
+      // PDF text extraction often splits a table heading such as "Sr. No."
+      // across separate lines. Stop at either the full heading or its first
+      // token so the invoice table and footer cannot leak into an address.
+      const invoiceBodyStart =
+        /^(?:Sr\.?|S\.?\s*No\.?|SL\.?)$/i.test(line) ||
+        /^(?:Name of Product|HSN Code|QTY\b|Taxable(?: Value)?\b|CGST\b|SGST\b|Total Amount in Words\b|A\/C DETAILS\b|TERMS AND CONDITIONS\b|Invoice No\b|Reverse Charge\b)/i.test(line);
+      if (stopPatterns.test(line) || invoiceBodyStart) break;
       result.push(lines[i]);
     }
     return result;
   };
 
   let billingLines = sectionLines(
-    /BILLING ADDRESS|RECEIVED WITH THANKS FROM/i,
-    /SHIPPING ADDRESS|PAYMENT & ORDER|Sr\.?\s*No|SL\.?\s*NO|ITEM DESCRIPTION/i
+    /BILLING ADDRESS|BILL\s*TO|BILLED\s*TO|BUYER DETAILS|CUSTOMER DETAILS|RECEIVER DETAILS|RECEIVED WITH THANKS FROM/i,
+    /SHIPPING ADDRESS|SHIP\s*TO|PAYMENT\s*&?\s*ORDER|Sr\.?\s*No|SL\.?\s*NO|ITEM DESCRIPTION|TAX SUMMARY|INVOICE SUMMARY/i
   );
   let shippingLines = sectionLines(
-    /SHIPPING ADDRESS/i,
-    /PAYMENT & ORDER|Sr\.?\s*No|SL\.?\s*NO|ITEM DESCRIPTION/i
+    /SHIPPING ADDRESS|SHIP\s*TO/i,
+    /PAYMENT\s*&?\s*ORDER|Sr\.?\s*No|SL\.?\s*NO|ITEM DESCRIPTION|TAX SUMMARY|INVOICE SUMMARY/i
   );
 
   if (billingLines.length === 0 && fallbackCustomerName) billingLines = [fallbackCustomerName];
@@ -788,7 +795,7 @@ async function getCustomerAutofillData(drive, customerFolderId, customerName = '
       };
     }
     return {
-      source: 'pdf_fallback',
+      source: pdfData.text?.trim() ? 'pdf_fallback' : 'pdf_no_text',
       sourceFile: latestPdf,
       data: parsed,
     };
@@ -798,6 +805,59 @@ async function getCustomerAutofillData(drive, customerFolderId, customerName = '
     source: 'empty',
     sourceFile: null,
     data: null,
+  };
+}
+
+/**
+ * Retrieves customer/invoice data for the exact PDF selected in the explorer.
+ * Uses the embedded Drive description payload when present, then falls back to
+ * text extraction for older PDFs without structured metadata.
+ */
+async function getInvoiceDataByFileId(drive, fileId) {
+  const { meta, buffer } = await downloadFileBuffer(drive, fileId);
+  if (meta.mimeType !== PDF_MIME && !String(meta.name || '').toLowerCase().endsWith('.pdf')) {
+    const error = new Error('Only PDF invoices can be loaded into the form.');
+    error.statusCode = 415;
+    throw error;
+  }
+
+  const description = String(meta.description || '');
+  if (description.startsWith('GST_INVOICE_DATA:')) {
+    try {
+      const data = JSON.parse(description.slice('GST_INVOICE_DATA:'.length));
+      if (data && typeof data === 'object' && data.customer) {
+        return { source: 'drive_description', sourceFile: meta, data };
+      }
+    } catch {
+      // Continue with PDF text if metadata is absent or malformed.
+    }
+  }
+
+  const pdfData = await pdfParse(buffer);
+  const props = { ...(meta.properties || {}), ...(meta.appProperties || {}) };
+  const parsed = parseLegacyInvoicePdfText(pdfData.text, props.customerName || '');
+  if (props.customerName) parsed.customer.name = props.customerName;
+  if (!parsed.customer.billingAddress && props.customerBillingAddress) {
+    parsed.customer.billingAddress = props.customerBillingAddress;
+  }
+  if (props.customerEmail) parsed.customer.email = props.customerEmail;
+  if (props.customerPhone) parsed.customer.phone = props.customerPhone;
+  if (props.invoiceNumber) parsed.invoice.number = props.invoiceNumber;
+  if (props.invoiceDate) parsed.invoice.date = props.invoiceDate;
+  if (props.invoiceType) parsed.invoice.type = props.invoiceType;
+  if (props.totalAmount) {
+    parsed.totals = {
+      totalAmount: Number(props.totalAmount) || 0,
+      totalDealVal: Number(props.totalAmount) || 0,
+      totalReceived: 0,
+      balanceDue: Number(props.totalAmount) || 0,
+    };
+  }
+
+  return {
+    source: pdfData.text?.trim() ? 'pdf_fallback' : 'pdf_no_text',
+    sourceFile: meta,
+    data: parsed,
   };
 }
 
@@ -813,5 +873,6 @@ module.exports = {
   searchInvoices,
   downloadFileBuffer,
   getCustomerAutofillData,
+  getInvoiceDataByFileId,
   parseLegacyInvoicePdfText,
 };
