@@ -427,7 +427,8 @@ app.get('/drive-integration.css', (req, res) => res.sendFile(path.join(__dirname
 app.get(/^\/ss(?:%20| )sign\.jpg$/i, (req, res) => res.sendFile(path.join(__dirname, 'ss sign.jpg')));
 app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
 
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = '0.0.0.0';
+
 app.listen(PORT, HOST, () => {
-  console.log(`GST Invoice Pro server running at http://${HOST}:${PORT}`);
+  console.log(`GST Invoice Pro server running on port ${PORT}`);
 });
