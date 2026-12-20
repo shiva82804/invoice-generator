@@ -843,9 +843,13 @@ textarea {
 .tax-summary-line { display: grid; height: 24px; align-items: center; font-size: 7.5px; line-height: 1; }
 .tax-summary-line.intra { grid-template-columns: 4% 23% 6% 3.5% 3.5% 7% 5% 8% 7.5% 4% 8% 4% 8% 8.5%; }
 .tax-summary-line.inter { grid-template-columns: 4% 24% 6% 3.5% 3.5% 7% 5% 8% 8% 5% 13% 13%; }
+.tax-summary-line.intra.no-discount { grid-template-columns: 5.5% 30% 8% 4% 4% 8% 7.5% 5.5% 5.5% 5.5% 5.5% 11%; }
+.tax-summary-line.inter.no-discount { grid-template-columns: 6% 34% 8% 5% 5% 9% 9% 6% 6% 12%; }
 .tax-summary-line .tax-summary-label { grid-column: 2; text-align: right; padding-right: 6px; }
 .tax-summary-line.intra .tax-summary-value { grid-column: 14; }
 .tax-summary-line.inter .tax-summary-value { grid-column: 12; }
+.tax-summary-line.intra.no-discount .tax-summary-value { grid-column: 12; }
+.tax-summary-line.inter.no-discount .tax-summary-value { grid-column: 10; }
 .tax-summary-line .tax-summary-value {
     display: block;
     width: 100%;
@@ -860,7 +864,8 @@ textarea {
 .invoice-table tr.amount-words-row td { border-top: 1px solid #111; font-size: 8px; }
 .invoice-table tr.amount-words-row td.amount-words-total { text-align: right; font-weight: 700; padding-right: 6px; }
 .invoice-table tr.amount-words-row td.tax-summary-value { text-align: right; font-weight: 700; padding-right: 6px; }
-.invoice-table.tax-format-table tbody tr:not(.amount-words-row) td:nth-child(9) { background: #d6e8fb; }
+.invoice-table.tax-format-table:not(.discount-columns-hidden) tbody tr:not(.amount-words-row) td:nth-child(9),
+.invoice-table.tax-format-table.discount-columns-hidden tbody tr:not(.amount-words-row) td:nth-child(7) { background: #d6e8fb; }
 .invoice-table tr.total-row td { border-top-width: 1px; border-bottom-width: 1px; }
 .terms-container { margin-top: 0; }
 .terms-header { text-decoration: none; margin-bottom: 2px; }
@@ -1574,6 +1579,11 @@ body.light-mode {
                         </button>
                     </div>
 
+                    <label style="display:flex;align-items:center;gap:7px;margin:0 0 12px;color:var(--text-secondary);font-size:12px;cursor:pointer;">
+                        <input type="checkbox" id="show-discount-in-invoice" checked style="width:15px;height:15px;accent-color:var(--accent);">
+                        Show discount columns in invoice
+                    </label>
+
                     <div id="items-list-container" class="items-list">
                         <!-- Individual items will go here -->
                     </div>
@@ -2024,6 +2034,10 @@ body.light-mode {
                 renderItemCards();
                 
                 saveToLocalStorage();
+                calculateAndUpdateInvoice();
+            });
+
+            document.getElementById("show-discount-in-invoice").addEventListener("change", () => {
                 calculateAndUpdateInvoice();
             });
 
@@ -2732,7 +2746,9 @@ body.light-mode {
             const tableSubhead = document.getElementById("p-table-subhead");
             const tableBody = document.getElementById("p-items-tbody");
             const invoiceTable = tableHead.closest("table");
+            const showDiscountColumns = document.getElementById("show-discount-in-invoice")?.checked !== false;
             invoiceTable.classList.toggle("tax-format-table", !['bill', 'receipt', 'cash'].includes(invType));
+            invoiceTable.classList.toggle("discount-columns-hidden", !showDiscountColumns);
             tableBody.innerHTML = "";
             tableSubhead.innerHTML = "";
             tableSubhead.style.display = "none";
@@ -2832,34 +2848,32 @@ body.light-mode {
                     `;
                 } else if (isIntraState) {
                     tableHead.innerHTML = `
-                        <th rowspan="2" style="width: 4%;">Sr.<br>No.</th>
-                        <th rowspan="2" style="width: 23%;">Name of Product</th>
-                        <th rowspan="2" style="width: 6%;">HSN Code</th>
-                        <th rowspan="2" style="width: 3.5%;">QTY</th>
-                        <th rowspan="2" style="width: 3.5%;">Unit</th>
-                        <th rowspan="2" style="width: 7%;">Rate</th>
-                        <th rowspan="2" style="width: 5%;">Discount<br>%</th>
-                        <th rowspan="2" style="width: 8%;">Discount<br>Value</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '4%' : '5.5%'};">Sr.<br>No.</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '23%' : '30%'};">Name of Product</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '6%' : '8%'};">HSN Code</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '3.5%' : '4%'};">QTY</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '3.5%' : '4%'};">Unit</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '7%' : '8%'};">Rate</th>
+                        ${showDiscountColumns ? '<th rowspan="2" style="width: 5%;">Discount<br>%</th><th rowspan="2" style="width: 8%;">Discount<br>Value</th>' : ''}
                         <th rowspan="2" style="width: 7.5%;">Taxable<br>Value</th>
-                        <th colspan="2" style="width: 12%;">CGST</th>
-                        <th colspan="2" style="width: 12%;">SGST</th>
-                        <th rowspan="2" style="width: 8.5%;">Total</th>
+                        <th colspan="2" style="width: ${showDiscountColumns ? '12%' : '11%'};">CGST</th>
+                        <th colspan="2" style="width: ${showDiscountColumns ? '12%' : '11%'};">SGST</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '8.5%' : '11%'};">Total</th>
                     `;
                     tableSubhead.style.display = "table-row";
                     tableSubhead.innerHTML = `<th>Rate</th><th>Amount</th><th>Rate</th><th>Amount</th>`;
                 } else {
                     tableHead.innerHTML = `
-                        <th rowspan="2" style="width: 4%;">Sr.<br>No.</th>
-                        <th rowspan="2" style="width: 24%;">Name of Product</th>
-                        <th rowspan="2" style="width: 6%;">HSN Code</th>
-                        <th rowspan="2" style="width: 3.5%;">QTY</th>
-                        <th rowspan="2" style="width: 3.5%;">Unit</th>
-                        <th rowspan="2" style="width: 7%;">Rate</th>
-                        <th rowspan="2" style="width: 5%;">Discount<br>%</th>
-                        <th rowspan="2" style="width: 8%;">Discount<br>Value</th>
-                        <th rowspan="2" style="width: 8%;">Taxable<br>Value</th>
-                        <th colspan="2" style="width: 18%;">IGST</th>
-                        <th rowspan="2" style="width: 13%;">Total</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '4%' : '6%'};">Sr.<br>No.</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '24%' : '34%'};">Name of Product</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '6%' : '8%'};">HSN Code</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '3.5%' : '5%'};">QTY</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '3.5%' : '5%'};">Unit</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '7%' : '9%'};">Rate</th>
+                        ${showDiscountColumns ? '<th rowspan="2" style="width: 5%;">Discount<br>%</th><th rowspan="2" style="width: 8%;">Discount<br>Value</th>' : ''}
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '8%' : '9%'};">Taxable<br>Value</th>
+                        <th colspan="2" style="width: ${showDiscountColumns ? '18%' : '12%'};">IGST</th>
+                        <th rowspan="2" style="width: ${showDiscountColumns ? '13%' : '12%'};">Total</th>
                     `;
                     tableSubhead.style.display = "table-row";
                     tableSubhead.innerHTML = `<th>Rate</th><th>Amount</th>`;
@@ -2946,8 +2960,7 @@ body.light-mode {
                             <td style="text-align: center;">${qty}</td>
                             <td style="text-align: center;">${item.unit || ''}</td>
                             <td style="text-align: right;">${formatTaxTableNumber(rate, 2)}</td>
-                            <td style="text-align: center;">${formatTaxTableNumber(discountPct, 2)}%</td>
-                            <td style="text-align: right;">${formatTaxTableNumber(discountAmount)}</td>
+                            ${showDiscountColumns ? `<td style="text-align: center;">${formatTaxTableNumber(discountPct, 2)}%</td><td style="text-align: right;">${formatTaxTableNumber(discountAmount)}</td>` : ''}
                             <td style="text-align: right;">${formatTaxTableNumber(taxableValue)}</td>
                             <td style="text-align: center;">${(gstRate / 2).toFixed(2)}%</td>
                             <td style="text-align: right;">${formatTaxTableNumber(cgstAmount)}</td>
@@ -2963,8 +2976,7 @@ body.light-mode {
                             <td style="text-align: center;">${qty}</td>
                             <td style="text-align: center;">${item.unit || ''}</td>
                             <td style="text-align: right;">${formatTaxTableNumber(rate, 2)}</td>
-                            <td style="text-align: center;">${formatTaxTableNumber(discountPct, 2)}%</td>
-                            <td style="text-align: right;">${formatTaxTableNumber(discountAmount)}</td>
+                            ${showDiscountColumns ? `<td style="text-align: center;">${formatTaxTableNumber(discountPct, 2)}%</td><td style="text-align: right;">${formatTaxTableNumber(discountAmount)}</td>` : ''}
                             <td style="text-align: right;">${formatTaxTableNumber(taxableValue)}</td>
                             <td style="text-align: center;">${gstRate.toFixed(2)}%</td>
                             <td style="text-align: right;">${formatTaxTableNumber(igstAmount)}</td>
@@ -3003,7 +3015,7 @@ body.light-mode {
                     rowWords.innerHTML = `<td colspan="5" style="text-align:left;"><strong>Amount in Words:</strong> ${convertNumberToWords(totalInvoice)}</td>`;
                     tableBody.appendChild(rowWords);
                 } else {
-                    const columnCount = isIntraState ? 14 : 12;
+                    const columnCount = showDiscountColumns ? (isIntraState ? 14 : 12) : (isIntraState ? 12 : 10);
                     const summaryLines = [
                         { label: "Taxable Amount", value: `₹ ${formatTaxTableNumber(totalTaxable)}` }
                     ];
@@ -3029,7 +3041,7 @@ body.light-mode {
 
                     const summaryClass = isIntraState ? "intra" : "inter";
                     const summaryHtml = summaryLines.map(line => `
-                        <div class="tax-summary-line ${summaryClass}${line.emphasized ? ' emphasized' : ''}">
+                        <div class="tax-summary-line ${summaryClass}${showDiscountColumns ? '' : ' no-discount'}${line.emphasized ? ' emphasized' : ''}">
                             <span class="tax-summary-label">${line.label}</span>
                             <span class="tax-summary-value">${line.value}</span>
                         </div>
