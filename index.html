@@ -752,6 +752,33 @@ textarea {
     font-weight: 700;
 }
 
+.bank-details-content-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+}
+
+.payment-qr-block {
+    flex: 0 0 96px;
+    width: 96px;
+    text-align: center;
+}
+
+.payment-qr-image {
+    display: block;
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 2px;
+}
+
+.payment-qr-caption {
+    display: block;
+    font-size: 6.5px;
+    line-height: 1.1;
+    text-align: center;
+}
+
 .signature-box-main {
     width: 40%;
     text-align: right;
@@ -1595,30 +1622,34 @@ body.light-mode {
                         <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
                         Bank Details (RTGS & NEFT)
                     </h2>
+                    <label style="display:flex;align-items:center;gap:7px;margin:0 0 12px;color:var(--text-secondary);font-size:12px;cursor:pointer;">
+                        <input type="checkbox" id="show-upi-qr-in-invoice" checked style="width:15px;height:15px;accent-color:var(--accent);">
+                        Show UPI QR on invoice
+                    </label>
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="bank-name">Bank Name</label>
-                            <input type="text" id="bank-name" placeholder="E.g. AXIS BANK">
+                            <input type="text" id="bank-name" value="STATE BANK OF INDIA" placeholder="E.g. STATE BANK OF INDIA">
                         </div>
                         <div class="form-group">
                             <label for="account-name">Account Name</label>
-                            <input type="text" id="account-name" placeholder="E.g. SS WATER MANAGEMENT">
+                            <input type="text" id="account-name" value="SS WATER MANAGEMENT" placeholder="E.g. SS WATER MANAGEMENT">
                         </div>
                         <div class="form-group">
                             <label for="account-number">Account Number</label>
-                            <input type="text" id="account-number" placeholder="E.g. 925020030002346">
+                            <input type="text" id="account-number" value="45683776413" placeholder="E.g. 45683776413">
                         </div>
                         <div class="form-group">
                             <label for="account-type">Account Type</label>
-                            <input type="text" id="account-type" placeholder="E.g. Current Account">
+                            <input type="text" id="account-type" value="Current Account" placeholder="E.g. Current Account">
                         </div>
                         <div class="form-group">
                             <label for="ifsc-code">IFSC Code</label>
-                            <input type="text" id="ifsc-code" placeholder="E.g. UTIB0000008" maxlength="11">
+                            <input type="text" id="ifsc-code" value="SBIN0021831" placeholder="E.g. SBIN0021831" maxlength="11">
                         </div>
                         <div class="form-group">
                             <label for="bank-branch">Branch Name</label>
-                            <input type="text" id="bank-branch" placeholder="E.g. Begumpet">
+                            <input type="text" id="bank-branch" value="PRAGATHI NAGAR,KUKATPALLY" placeholder="E.g. PRAGATHI NAGAR,KUKATPALLY">
                         </div>
                         <div class="form-group">
                             <label for="bank-phone">Phone Number on Bank Card</label>
@@ -1626,7 +1657,7 @@ body.light-mode {
                         </div>
                         <div class="form-group">
                             <label for="upi-id">UPI ID for Payments *</label>
-                            <input type="text" id="upi-id" placeholder="E.g. 8790513762-2@ybl" required>
+                            <input type="text" id="upi-id" value="8790513762-2@ybl" placeholder="E.g. 8790513762-2@ybl" required>
                         </div>
                     </div>
                 </section>
@@ -1763,13 +1794,19 @@ body.light-mode {
                         <!-- Left side: Account Details -->
                         <div class="bank-details-box-main" id="p-bank-details-box">
                             <div class="bank-details-header" id="p-bank-details-header">A/C DETAILS FOR RTGS & NEFT</div>
-                            <div class="bank-details-lines" id="p-bank-details-content">
-                                <p>Name : <strong id="p-bank-acc-name">-</strong></p>
-                                <p>A/c. No. <strong id="p-bank-acc-no">-</strong></p>
-                                <p>Type of Account : <span id="p-bank-acc-type">-</span></p>
-                                <p>Bank: <span id="p-bank-name">-</span></p>
-                                <p>Branch : <span id="p-bank-branch">-</span></p>
-                                <p>IFSC Code : <strong id="p-bank-ifsc">-</strong></p>
+                            <div class="bank-details-content-row">
+                                <div class="bank-details-lines" id="p-bank-details-content">
+                                    <p>Name : <strong id="p-bank-acc-name">-</strong></p>
+                                    <p>A/c. No. <strong id="p-bank-acc-no">-</strong></p>
+                                    <p>Type of Account : <span id="p-bank-acc-type">-</span></p>
+                                    <p>Bank: <span id="p-bank-name">-</span></p>
+                                    <p>Branch : <span id="p-bank-branch">-</span></p>
+                                    <p>IFSC Code : <strong id="p-bank-ifsc">-</strong></p>
+                                </div>
+                                <div class="payment-qr-block" id="p-payment-qr-block">
+                                    <img class="payment-qr-image" src="assets/phonepe-payment-qr.png" alt="PhonePe payment QR code">
+                                    <span class="payment-qr-caption">Scan &amp; Pay</span>
+                                </div>
                             </div>
                         </div>
 
@@ -2038,6 +2075,10 @@ body.light-mode {
             });
 
             document.getElementById("show-discount-in-invoice").addEventListener("change", () => {
+                calculateAndUpdateInvoice();
+            });
+
+            document.getElementById("show-upi-qr-in-invoice").addEventListener("change", () => {
                 calculateAndUpdateInvoice();
             });
 
@@ -3081,6 +3122,11 @@ body.light-mode {
             // 8. Bank Details / Payment Acknowledgement Display
             const bankHeader = document.getElementById("p-bank-details-header");
             const bankContent = document.getElementById("p-bank-details-content");
+            const paymentQrBlock = document.getElementById("p-payment-qr-block");
+            const showUpiQr = document.getElementById("show-upi-qr-in-invoice")?.checked !== false;
+            if (paymentQrBlock) {
+                paymentQrBlock.style.display = showUpiQr && !['receipt', 'cash'].includes(invType) ? "block" : "none";
+            }
             if (bankHeader && bankContent) {
                 if (invType === 'receipt' || invType === 'cash') {
                     bankHeader.textContent = "PAYMENT ACKNOWLEDGEMENT & BANK DETAILS";
@@ -3257,12 +3303,12 @@ body.light-mode {
             placeOfSupply.value = "Telangana";
             
             // Bank Details
-            document.getElementById("bank-name").value = "AXIS BANK";
+            document.getElementById("bank-name").value = "STATE BANK OF INDIA";
             document.getElementById("account-name").value = "SS WATER MANAGEMENT";
-            document.getElementById("account-number").value = "925020030002346";
+            document.getElementById("account-number").value = "45683776413";
             document.getElementById("account-type").value = "Current Account";
-            document.getElementById("ifsc-code").value = "UTIB0000008";
-            document.getElementById("bank-branch").value = "Hyderabad Main Branch";
+            document.getElementById("ifsc-code").value = "SBIN0021831";
+            document.getElementById("bank-branch").value = "PRAGATHI NAGAR,KUKATPALLY";
             document.getElementById("bank-phone").value = "9581826599";
             document.getElementById("upi-id").value = "8790513762-2@ybl";
 
@@ -3451,6 +3497,16 @@ body.light-mode {
                 if (!profileStr) return;
 
                 const profile = JSON.parse(profileStr);
+                // Replace the previous built-in bank defaults in saved browser profiles.
+                if (profile.accountNo === "925020030002346" && profile.ifscCode === "UTIB0000008") {
+                    profile.bankName = "STATE BANK OF INDIA";
+                    profile.accountName = "SS WATER MANAGEMENT";
+                    profile.accountNo = "45683776413";
+                    profile.accountType = "Current Account";
+                    profile.ifscCode = "SBIN0021831";
+                    profile.bankBranch = "PRAGATHI NAGAR,KUKATPALLY";
+                    profile.upiId = "8790513762-2@ybl";
+                }
                 
                 if (profile.name) document.getElementById("supplier-name").value = profile.name;
                 if (profile.dealerDesc) document.getElementById("supplier-dealer-desc").value = profile.dealerDesc;
