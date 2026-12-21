@@ -1629,27 +1629,27 @@ body.light-mode {
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="bank-name">Bank Name</label>
-                            <input type="text" id="bank-name" value="STATE BANK OF INDIA" placeholder="E.g. STATE BANK OF INDIA">
+                            <input type="text" id="bank-name" placeholder="Bank name is configured on the server">
                         </div>
                         <div class="form-group">
                             <label for="account-name">Account Name</label>
-                            <input type="text" id="account-name" value="SS WATER MANAGEMENT" placeholder="E.g. SS WATER MANAGEMENT">
+                            <input type="text" id="account-name" placeholder="Account name is configured on the server">
                         </div>
                         <div class="form-group">
                             <label for="account-number">Account Number</label>
-                            <input type="text" id="account-number" value="45683776413" placeholder="E.g. 45683776413">
+                            <input type="text" id="account-number" placeholder="Account number is configured on the server">
                         </div>
                         <div class="form-group">
                             <label for="account-type">Account Type</label>
-                            <input type="text" id="account-type" value="Current Account" placeholder="E.g. Current Account">
+                            <input type="text" id="account-type" placeholder="Account type is configured on the server">
                         </div>
                         <div class="form-group">
                             <label for="ifsc-code">IFSC Code</label>
-                            <input type="text" id="ifsc-code" value="SBIN0021831" placeholder="E.g. SBIN0021831" maxlength="11">
+                            <input type="text" id="ifsc-code" placeholder="IFSC is configured on the server" maxlength="11">
                         </div>
                         <div class="form-group">
                             <label for="bank-branch">Branch Name</label>
-                            <input type="text" id="bank-branch" value="PRAGATHI NAGAR,KUKATPALLY" placeholder="E.g. PRAGATHI NAGAR,KUKATPALLY">
+                            <input type="text" id="bank-branch" placeholder="Branch is configured on the server">
                         </div>
                         <div class="form-group">
                             <label for="bank-phone">Phone Number on Bank Card</label>
@@ -1657,7 +1657,7 @@ body.light-mode {
                         </div>
                         <div class="form-group">
                             <label for="upi-id">UPI ID for Payments *</label>
-                            <input type="text" id="upi-id" value="8790513762-2@ybl" placeholder="E.g. 8790513762-2@ybl" required>
+                            <input type="text" id="upi-id" placeholder="UPI ID is configured on the server" required>
                         </div>
                     </div>
                 </section>
@@ -1803,8 +1803,8 @@ body.light-mode {
                                     <p>Branch : <span id="p-bank-branch">-</span></p>
                                     <p>IFSC Code : <strong id="p-bank-ifsc">-</strong></p>
                                 </div>
-                                <div class="payment-qr-block" id="p-payment-qr-block">
-                                    <img class="payment-qr-image" src="assets/phonepe-payment-qr.png" alt="PhonePe payment QR code">
+                                <div class="payment-qr-block" id="p-payment-qr-block" style="display:none;">
+                                    <img class="payment-qr-image" src="data:," alt="UPI payment QR code">
                                     <span class="payment-qr-caption">Scan &amp; Pay</span>
                                 </div>
                             </div>
@@ -1966,7 +1966,39 @@ body.light-mode {
             }
             
             calculateAndUpdateInvoice();
+            loadInvoiceConfigFromServer();
         });
+
+        async function loadInvoiceConfigFromServer() {
+            try {
+                const response = await fetch('/api/invoice/config', { cache: 'no-store' });
+                if (!response.ok) return;
+                const config = await response.json();
+                const fieldMap = {
+                    bankName: 'bank-name',
+                    accountName: 'account-name',
+                    accountNumber: 'account-number',
+                    accountType: 'account-type',
+                    ifscCode: 'ifsc-code',
+                    bankBranch: 'bank-branch',
+                    bankPhone: 'bank-phone',
+                    upiId: 'upi-id'
+                };
+                Object.entries(fieldMap).forEach(([key, id]) => {
+                    const field = document.getElementById(id);
+                    if (field) field.value = config[key] || '';
+                });
+
+                const qrImage = document.querySelector('#p-payment-qr-block .payment-qr-image');
+                if (qrImage && config.paymentQrUrl) {
+                    qrImage.src = config.paymentQrUrl;
+                    qrImage.dataset.configured = 'true';
+                }
+                calculateAndUpdateInvoice();
+            } catch (err) {
+                console.warn('Invoice payment settings could not be loaded from the server:', err);
+            }
+        }
 
         // Populate all State selectors
         function populateStateDropdowns() {
@@ -3124,8 +3156,9 @@ body.light-mode {
             const bankContent = document.getElementById("p-bank-details-content");
             const paymentQrBlock = document.getElementById("p-payment-qr-block");
             const showUpiQr = document.getElementById("show-upi-qr-in-invoice")?.checked !== false;
+            const paymentQrConfigured = paymentQrBlock?.querySelector(".payment-qr-image")?.dataset.configured === "true";
             if (paymentQrBlock) {
-                paymentQrBlock.style.display = showUpiQr && !['receipt', 'cash'].includes(invType) ? "block" : "none";
+                paymentQrBlock.style.display = showUpiQr && paymentQrConfigured && !['receipt', 'cash'].includes(invType) ? "block" : "none";
             }
             if (bankHeader && bankContent) {
                 if (invType === 'receipt' || invType === 'cash') {
@@ -3302,16 +3335,6 @@ body.light-mode {
             const placeOfSupply = document.getElementById("place-of-supply");
             placeOfSupply.value = "Telangana";
             
-            // Bank Details
-            document.getElementById("bank-name").value = "STATE BANK OF INDIA";
-            document.getElementById("account-name").value = "SS WATER MANAGEMENT";
-            document.getElementById("account-number").value = "45683776413";
-            document.getElementById("account-type").value = "Current Account";
-            document.getElementById("ifsc-code").value = "SBIN0021831";
-            document.getElementById("bank-branch").value = "PRAGATHI NAGAR,KUKATPALLY";
-            document.getElementById("bank-phone").value = "9581826599";
-            document.getElementById("upi-id").value = "8790513762-2@ybl";
-
             // Terms
             taxInvoiceTerms = "GOODS ONCE SOLD WILL NOT BE TAKEN BACK OR EXCHANGED\nONE YEAR WARRANTY FROM THE DATE OF INSTALLATION.\nCONSUMABLES NOT COVERED UNDER WARRANTY.\nInterest at the rate of 24% will be charged if the payment is not received within 15 days from the date of Delivery Challan.";
             proformaInvoiceTerms = defaultProformaTerms;
@@ -3458,15 +3481,6 @@ body.light-mode {
                     state: document.getElementById("supplier-state").value,
                     stateCode: document.getElementById("supplier-state-code").value,
                     
-                    bankName: document.getElementById("bank-name").value,
-                    accountName: document.getElementById("account-name").value,
-                    accountNo: document.getElementById("account-number").value,
-                    accountType: document.getElementById("account-type").value,
-                    ifscCode: document.getElementById("ifsc-code").value,
-                    bankBranch: document.getElementById("bank-branch").value,
-                    bankPhone: document.getElementById("bank-phone").value,
-                    upiId: document.getElementById("upi-id").value,
-                    
                     taxMode: document.getElementById("tax-calculation-mode").value,
                     
                     invoiceType: activeType,
@@ -3497,16 +3511,6 @@ body.light-mode {
                 if (!profileStr) return;
 
                 const profile = JSON.parse(profileStr);
-                // Replace the previous built-in bank defaults in saved browser profiles.
-                if (profile.accountNo === "925020030002346" && profile.ifscCode === "UTIB0000008") {
-                    profile.bankName = "STATE BANK OF INDIA";
-                    profile.accountName = "SS WATER MANAGEMENT";
-                    profile.accountNo = "45683776413";
-                    profile.accountType = "Current Account";
-                    profile.ifscCode = "SBIN0021831";
-                    profile.bankBranch = "PRAGATHI NAGAR,KUKATPALLY";
-                    profile.upiId = "8790513762-2@ybl";
-                }
                 
                 if (profile.name) document.getElementById("supplier-name").value = profile.name;
                 if (profile.dealerDesc) document.getElementById("supplier-dealer-desc").value = profile.dealerDesc;
@@ -3518,15 +3522,6 @@ body.light-mode {
                     document.getElementById("supplier-state").value = profile.state;
                     document.getElementById("supplier-state-code").value = profile.stateCode || "";
                 }
-                
-                if (profile.bankName) document.getElementById("bank-name").value = profile.bankName;
-                if (profile.accountName) document.getElementById("account-name").value = profile.accountName;
-                if (profile.accountNo) document.getElementById("account-number").value = profile.accountNo;
-                if (profile.accountType) document.getElementById("account-type").value = profile.accountType;
-                if (profile.ifscCode) document.getElementById("ifsc-code").value = profile.ifscCode;
-                if (profile.bankBranch) document.getElementById("bank-branch").value = profile.bankBranch;
-                if (profile.bankPhone) document.getElementById("bank-phone").value = profile.bankPhone;
-                if (profile.upiId) document.getElementById("upi-id").value = profile.upiId;
                 
                 if (profile.taxMode) document.getElementById("tax-calculation-mode").value = profile.taxMode;
                 

@@ -1439,16 +1439,6 @@
             const placeOfSupply = document.getElementById("place-of-supply");
             placeOfSupply.value = "Telangana";
             
-            // Bank Details
-            document.getElementById("bank-name").value = "STATE BANK OF INDIA";
-            document.getElementById("account-name").value = "SS WATER MANAGEMENT";
-            document.getElementById("account-number").value = "45683776413";
-            document.getElementById("account-type").value = "Current Account";
-            document.getElementById("ifsc-code").value = "SBIN0021831";
-            document.getElementById("bank-branch").value = "PRAGATHI NAGAR,KUKATPALLY";
-            document.getElementById("bank-phone").value = "9581826599";
-            document.getElementById("upi-id").value = "8790513762-2@ybl";
-
             // Terms
             taxInvoiceTerms = "GOODS ONCE SOLD WILL NOT BE TAKEN BACK OR EXCHANGED\nONE YEAR WARRANTY FROM THE DATE OF INSTALLATION.\nCONSUMABLES NOT COVERED UNDER WARRANTY.\nInterest at the rate of 24% will be charged if the payment is not received within 15 days from the date of Delivery Challan.";
             proformaInvoiceTerms = defaultProformaTerms;

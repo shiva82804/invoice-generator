@@ -199,6 +199,45 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 
+function getConfiguredPaymentQrPath() {
+  const configuredPath = (process.env.INVOICE_PAYMENT_QR_PATH || '').trim();
+  if (!configuredPath) return null;
+
+  const qrPath = path.resolve(__dirname, configuredPath);
+  if (!new Set(['.png', '.jpg', '.jpeg']).has(path.extname(qrPath).toLowerCase())) return null;
+  try {
+    return fs.statSync(qrPath).isFile() ? qrPath : null;
+  } catch {
+    return null;
+  }
+}
+
+app.get('/api/invoice/config', (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json({
+    bankName: process.env.INVOICE_BANK_NAME || '',
+    accountName: process.env.INVOICE_ACCOUNT_NAME || '',
+    accountNumber: process.env.INVOICE_ACCOUNT_NUMBER || '',
+    accountType: process.env.INVOICE_ACCOUNT_TYPE || '',
+    ifscCode: process.env.INVOICE_IFSC_CODE || '',
+    bankBranch: process.env.INVOICE_BANK_BRANCH || '',
+    bankPhone: process.env.INVOICE_BANK_PHONE || '',
+    upiId: process.env.INVOICE_UPI_ID || '',
+    paymentQrUrl: getConfiguredPaymentQrPath() ? '/api/invoice/payment-qr' : null,
+  });
+});
+
+app.get('/api/invoice/payment-qr', (req, res) => {
+  const qrPath = getConfiguredPaymentQrPath();
+  if (!qrPath) {
+    return res.status(404).json({ error: 'Configured invoice payment QR image was not found.' });
+  }
+
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.sendFile(qrPath);
+});
+
 app.get('/api/auth/status', (req, res) => {
   const cfg = getAuthConfigStatus();
   if (cfg.authMode === 'service_account') {
