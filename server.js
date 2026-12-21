@@ -199,14 +199,28 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 
-function getConfiguredPaymentQrPath() {
+function getConfiguredPaymentQr() {
   const configuredPath = (process.env.INVOICE_PAYMENT_QR_PATH || '').trim();
   if (!configuredPath) return null;
 
   const qrPath = path.resolve(__dirname, configuredPath);
-  if (!new Set(['.png', '.jpg', '.jpeg']).has(path.extname(qrPath).toLowerCase())) return null;
+  const extension = path.extname(qrPath).toLowerCase();
   try {
-    return fs.statSync(qrPath).isFile() ? qrPath : null;
+    if (!fs.statSync(qrPath).isFile()) return null;
+    if (extension === '.b64' || extension === '.base64') {
+      const encoded = fs.readFileSync(qrPath, 'utf8').replace(/\s+/g, '');
+      const buffer = Buffer.from(encoded, 'base64');
+      const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const isPng = buffer.subarray(0, 8).equals(pngSignature);
+      const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8;
+      if (isPng) return { buffer, contentType: 'image/png' };
+      if (isJpeg) return { buffer, contentType: 'image/jpeg' };
+      return null;
+    }
+
+    if (extension === '.png') return { path: qrPath, contentType: 'image/png' };
+    if (extension === '.jpg' || extension === '.jpeg') return { path: qrPath, contentType: 'image/jpeg' };
+    return null;
   } catch {
     return null;
   }
@@ -223,19 +237,21 @@ app.get('/api/invoice/config', (req, res) => {
     bankBranch: process.env.INVOICE_BANK_BRANCH || '',
     bankPhone: process.env.INVOICE_BANK_PHONE || '',
     upiId: process.env.INVOICE_UPI_ID || '',
-    paymentQrUrl: getConfiguredPaymentQrPath() ? '/api/invoice/payment-qr' : null,
+    paymentQrUrl: getConfiguredPaymentQr() ? '/api/invoice/payment-qr' : null,
   });
 });
 
 app.get('/api/invoice/payment-qr', (req, res) => {
-  const qrPath = getConfiguredPaymentQrPath();
-  if (!qrPath) {
+  const qrImage = getConfiguredPaymentQr();
+  if (!qrImage) {
     return res.status(404).json({ error: 'Configured invoice payment QR image was not found.' });
   }
 
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.sendFile(qrPath);
+  res.setHeader('Content-Type', qrImage.contentType);
+  if (qrImage.buffer) return res.send(qrImage.buffer);
+  res.sendFile(qrImage.path);
 });
 
 app.get('/api/auth/status', (req, res) => {
